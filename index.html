@@ -207,6 +207,21 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)}
 .cvs b{display:block;font-size:16.5px}
 .cvs span{display:block;color:var(--mute);font-size:14px}
 .cvs .acts{display:flex;gap:6px;flex-wrap:wrap}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:start;margin-top:4px}
+.lay .cvs{margin-top:8px}
+.lside{position:sticky;top:16px;border:1.5px solid var(--line);border-radius:18px;padding:20px;background:var(--soft);display:flex;flex-direction:column;gap:14px}
+.lsh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lsh h2{font-size:22px;font-weight:800}
+.lnew{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.lnew select{font-size:15px}
+.lts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.lts li{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.lts b{display:block;font-size:15.5px}
+.lts span{display:block;color:var(--mute);font-size:13.5px}
+.lts .acts{display:flex;gap:6px;flex-wrap:wrap}
+.lts .b{min-height:40px;font-size:14px}
+.lempty{color:var(--mute);font-size:14.5px}
+@media(max-width:899px){.lay{grid-template-columns:1fr}.lside{position:static}}
 .empty{margin-top:24px;padding:32px;border:1.5px dashed var(--line);border-radius:16px;display:flex;flex-direction:column;gap:16px;align-items:flex-start;max-width:640px}
 .status{margin:16px 0 8px;padding:18px 20px;border-radius:14px;background:var(--soft);max-width:760px;display:flex;flex-direction:column;gap:4px}
 .hint{font-weight:600;color:var(--blue);margin-top:10px}
@@ -869,8 +884,13 @@ app.addEventListener('click',e=>{
  if(document.body.dataset.view!=='mes-cv')return;
  const a=me();if(!a)return;
  const o=e.target.closest('[data-o]');if(o){a.last=o.dataset.o;save();go('cv');return}
- const lt=e.target.closest('[data-lt]');if(lt){a.last=lt.dataset.lt;save();go('lettre');return}
- const x=e.target.closest('[data-x]');if(x){const i=a.cvs.findIndex(r=>r.id===x.dataset.x);if(i<0)return;const [rm]=a.cvs.splice(i,1);save();vList();toast('CV supprimé.',()=>{a.cvs.splice(i,0,rm);save();if(document.body.dataset.view==='mes-cv')vList()})}
+ const lt=e.target.closest('[data-lt]');if(lt){openLetter(lt.dataset.lt,false);return}
+ if(e.target.closest('[data-nl]')){const sel=$('#lt-base');openLetter(sel?sel.value:'',true);return}
+ const ol=e.target.closest('[data-ol]');if(ol){ensureLetters(a);a.lastL=ol.dataset.ol;save();go('lettre');return}
+ const xl=e.target.closest('[data-xl]');if(xl){ensureLetters(a);const i=a.lettres.findIndex(l=>l.id===xl.dataset.xl);if(i<0)return;const [rl]=a.lettres.splice(i,1);save();vList();toast('Lettre supprimée.',()=>{a.lettres.splice(i,0,rl);save();if(document.body.dataset.view==='mes-cv')vList()});return}
+ const x=e.target.closest('[data-x]');if(x){const i=a.cvs.findIndex(r=>r.id===x.dataset.x);if(i<0)return;const [rm]=a.cvs.splice(i,1);
+  ensureLetters(a);const moved=a.lettres.filter(l=>l.cvId===rm.id);for(const l of moved){l.who=whoFromCV(rm.data);l.cvId=null}
+  save();vList();toast('CV supprimé.',()=>{a.cvs.splice(i,0,rm);for(const l of moved){l.cvId=rm.id;l.who=null}save();if(document.body.dataset.view==='mes-cv')vList()})}
 });
 function vHome(){
  const a=me(),cv=buildCV(SAMPLE);
@@ -1022,11 +1042,20 @@ async function generate(){
 
 /* ---------- Mes CV ---------- */
 function vList(){
- const a=me();
+ const a=me();ensureLetters(a);
+ const before=a.lettres.length;a.lettres=a.lettres.filter(l=>l.L&&((l.L.texte||'').trim()||(l.L.entreprise||'').trim()));if(a.lettres.length!==before)save();
+ const ill=isIll(a),P=PLANS.find(x=>x.id==='illimite');
+ const cvName=r=>`CV de ${r.data.nom||'sans nom'}${r.data.titre?', '+r.data.titre:''}`;
+ const side=ill?`<aside class="lside" aria-labelledby="lt-h"><div class="lsh"><h2 id="lt-h">Lettres de motivation</h2><span class="pill">Illimité</span></div>
+   <p class="note">Une lettre adaptée à chaque candidature, rédigée à partir de votre CV ou de quelques informations.</p>
+   <div class="lnew">${a.cvs.length?`<label class="lb" for="lt-base">Rédiger à partir de</label><select id="lt-base">${a.cvs.map(r=>`<option value="${r.id}">${esc(cvName(r))}</option>`).join('')}<option value="">Sans CV : je remplis quelques informations</option></select>`:`<p class="note">Vous n'avez pas encore de CV : la lettre se rédige à partir de quelques informations sur vous.</p>`}
+   <button type="button" class="b o wide" data-nl>Nouvelle lettre de motivation</button></div>
+   ${a.lettres.length?`<ul class="lts">${a.lettres.map(l=>{const c=l.cvId&&a.cvs.find(r=>r.id===l.cvId);return `<li><div><b>${esc((l.L.entreprise||'').trim()||'Entreprise à préciser')}</b><span>${esc((l.L.poste||'').trim()||'Poste à préciser')}</span><span>${c?'D\'après le '+esc(cvName(c)):'Sans CV'}, modifiée le ${day(l.updated)}</span></div><div class="acts"><button type="button" class="b" data-ol="${l.id}">Ouvrir</button><button type="button" class="b t" data-xl="${l.id}" aria-label="Supprimer la lettre pour ${esc((l.L.entreprise||'').trim()||'cette entreprise')}">Supprimer</button></div></li>`}).join('')}</ul>`:'<p class="lempty">Aucune lettre pour l\'instant.</p>'}</aside>`
+  :`<aside class="lside" aria-labelledby="lt-h"><h2 id="lt-h" style="font-size:22px">Lettres de motivation</h2><p>Incluse dans la formule Illimité : Sala CV rédige une lettre adaptée à chaque candidature, à partir de votre CV.</p><p class="note">${fmt(P.prix)} FCFA par mois, CV et lettres illimités.</p><button type="button" class="b o wide" data-plan="illimite">Passer à Illimité</button></aside>`;
  app.innerHTML=`<section class="wrap page"><div class="ph2"><h1>Mes CV</h1><a class="b p" href="#nouveau">Nouveau CV</a></div>
   <p class="note">${a.draft&&a.draft.type?'Un questionnaire est en cours : <a href="#nouveau">reprendre où vous en étiez</a>. ':''}Abonnement : ${credLabel(a)}.</p>
-  ${a.cvs.length?`<ul class="cvs">${a.cvs.map(r=>`<li><button type="button" class="mini" data-o="${r.id}" aria-label="Ouvrir le CV de ${esc(r.data.nom||'sans nom')}"><div class="cv"></div></button><div><b>${esc(r.data.nom||'Sans nom')}</b><span>${esc(r.data.titre||(PROF[r.type]||{}).n||'')}</span><span>Modifié le ${day(r.updated)}</span></div><div class="acts"><button type="button" class="b" data-o="${r.id}">Ouvrir</button><button type="button" class="b" data-lt="${r.id}">Lettre de motivation</button><button type="button" class="b t" data-x="${r.id}">Supprimer</button></div></li>`).join('')}</ul>`
-  :`<div class="empty"><h2>Pas encore de CV</h2><p>Répondez à quelques questions sur votre profil et Sala CV le rédige pour vous.</p><a class="b o" href="#nouveau">Créer mon CV</a></div>`}</section>`;
+  <div class="lay"><div class="lmain">${a.cvs.length?`<ul class="cvs">${a.cvs.map(r=>`<li><button type="button" class="mini" data-o="${r.id}" aria-label="Ouvrir le CV de ${esc(r.data.nom||'sans nom')}"><div class="cv"></div></button><div><b>${esc(r.data.nom||'Sans nom')}</b><span>${esc(r.data.titre||(PROF[r.type]||{}).n||'')}</span><span>Modifié le ${day(r.updated)}</span></div><div class="acts"><button type="button" class="b" data-o="${r.id}">Ouvrir</button>${ill?`<button type="button" class="b" data-lt="${r.id}">Lettre</button>`:''}<button type="button" class="b t" data-x="${r.id}">Supprimer</button></div></li>`).join('')}</ul>`
+  :`<div class="empty"><h2>Pas encore de CV</h2><p>Répondez à quelques questions sur votre profil et Sala CV le rédige pour vous.</p><a class="b o" href="#nouveau">Créer mon CV</a></div>`}</div>${side}</div></section>`;
  $$('.mini',app).forEach(m=>{const r=a.cvs.find(x=>x.id===m.dataset.o);const c=m.querySelector('.cv');paintCV(c,cleanCV(r.data));c.style.height=PH+'px';ro.observe(m)});
  fitMinis();
 }
@@ -1072,7 +1101,7 @@ function vCV(){
  if(!rec){go('mes-cv');return}
  rec.data=cleanCV(rec.data);S=rec.data;a.last=rec.id;
  app.innerHTML=`<div class="ed" data-tab="edit">
-  <div class="edbar"><a class="b t" href="#mes-cv">Mes CV</a><span class="edt" id="edt"></span><div class="acts"><a class="b" href="#lettre">Lettre de motivation</a><button type="button" class="b" id="copy">Copier le texte</button><button type="button" class="b p" id="pdf">Télécharger en PDF</button></div></div>
+  <div class="edbar"><a class="b t" href="#mes-cv">Mes CV</a><span class="edt" id="edt"></span><div class="acts"><button type="button" class="b" id="to-letter">Lettre de motivation</button><button type="button" class="b" id="copy">Copier le texte</button><button type="button" class="b p" id="pdf">Télécharger en PDF</button></div></div>
   <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-t="edit">Rédiger</button><button type="button" role="tab" aria-selected="false" data-t="view">Aperçu</button></div>
   <div class="panes"><section class="pane edit" aria-label="Formulaire du CV"><p class="st" id="st">${storeOk?'Les modifications sont enregistrées automatiquement.':''}</p><div id="form"></div></section>
   <section class="pane view" aria-label="Aperçu du CV"><div class="bar" id="bar">
@@ -1102,6 +1131,7 @@ function vCV(){
   if(t.name==='tpl')S.tpl=t.value;else if(t.name==='acc')S.acc=t.value;else if(t.id==='ord')S.order=t.value==='form'?['form','exp']:['exp','form'];else if(t.id==='cmp')S.cmp=t.checked;changed()});
  $('#pdf').addEventListener('click',exportPdf);
  $('#copy').addEventListener('click',copyText);
+ $('#to-letter').addEventListener('click',()=>openLetter(rec.id,false));
 }
 const NEWL={exp:'Nouvelle expérience',form:'Nouvelle formation',langues:'Nouvelle langue'};
 function setTitle(){const t=$('#edt');if(t)t.textContent=`CV de ${S.nom.trim()||'sans nom'}${S.titre.trim()?', '+S.titre.trim():''}`}
@@ -1126,7 +1156,7 @@ function renderForm(){
  pane.scrollTop=st;
 }
 let rq=0,pt;
-function changed(){if(rec)rec.updated=Date.now();if(!rq)rq=requestAnimationFrame(()=>{rq=0;paint()});clearTimeout(pt);pt=setTimeout(()=>{save();const s=$('#st');if(s)s.textContent=storeOk?'Modifications enregistrées dans ce navigateur.':'Le navigateur refuse l\'enregistrement : téléchargez votre CV avant de fermer.'},400)}
+function changed(){if(document.body.dataset.view==='lettre'){if(LR)LR.updated=Date.now()}else if(rec)rec.updated=Date.now();if(!rq)rq=requestAnimationFrame(()=>{rq=0;paint()});clearTimeout(pt);pt=setTimeout(()=>{save();const s=$('#st');if(s)s.textContent=storeOk?'Modifications enregistrées dans ce navigateur.':'Le navigateur refuse l\'enregistrement : téléchargez votre CV avant de fermer.'},400)}
 let fxNext=false;
 function renderCV(){const cv=$('#cv');if(!cv||!S)return;paintCV(cv,S);const n=paginate(cv);if(fxNext&&!RM){void cv.offsetWidth;cv.classList.add('fx')}fxNext=false;const pg=$('#pages');if(pg)pg.textContent=n>1?`${n} pages`:'1 page';fitEd()}
 function fitEd(){if($('#stage'))fitSheet($('#stage'),$('#frame'),$('#zoom'),$('#cv'))}
@@ -1145,6 +1175,21 @@ const deX=s=>{const p=lc(s.trim());return (/^[aeiouyhàâéèêëîïôöûü]/i
 const SRC=[['annonce',"Réponse à une offre d'emploi"],['spontanee','Candidature spontanée'],['reco','Sur recommandation']];
 function cleanL(o,d){const str=v=>typeof v==='string'?v.slice(0,8000):'';o=o&&typeof o==='object'?o:{};
  return {entreprise:str(o.entreprise),poste:typeof o.poste==='string'?o.poste:d.titre,dest:str(o.dest),adr:str(o.adr),ville:typeof o.ville==='string'?o.ville:d.ville,source:SRC.some(x=>x[0]===o.source)?o.source:'annonce',motiv:str(o.motiv),sexe:o.sexe==='f'||o.sexe==='m'?o.sexe:d.sexe,texte:str(o.texte)}}
+let LR=null;
+function cleanWho(o){const t=v=>typeof v==='string'?v.slice(0,300):'';o=o&&typeof o==='object'?o:{};return {type:PROF[o.type]?o.type:'',nom:t(o.nom),tel:t(o.tel),email:t(o.email),ville:t(o.ville),poste:t(o.poste),org:t(o.org),diplome:t(o.diplome),ecole:t(o.ecole),comp:t(o.comp)}}
+function whoFromCV(d){d=cleanCV(d);const e=d.exp.filter(ne)[0]||{},f=d.form.filter(ne)[0]||{};return cleanWho({type:d.type,nom:d.nom,tel:d.tel,email:d.email,ville:d.ville,poste:e.poste,org:e.org,diplome:f.diplome,ecole:f.ecole,comp:d.comp})}
+function whoCV(w){const d=blankCV();Object.assign(d,{type:w.type||'diplome',nom:w.nom,tel:w.tel,email:w.email,ville:w.ville,tpl:'cla',acc:'#1f4e79',comp:w.comp});
+ if(w.poste.trim()||w.org.trim())d.exp=[{poste:w.poste,org:w.org,lieu:'',debut:'',fin:'',desc:''}];
+ if(w.diplome.trim()||w.ecole.trim())d.form=[{diplome:w.diplome,ecole:w.ecole,lieu:'',debut:'',fin:'',desc:''}];return d}
+function ensureLetters(a){if(!Array.isArray(a.lettres))a.lettres=[];
+ for(const r of a.cvs){if(r.lettre&&typeof r.lettre==='object'){if(((r.lettre.texte||'')+(r.lettre.entreprise||'')).trim())a.lettres.unshift({id:uid(),cvId:r.id,created:r.updated||Date.now(),updated:r.updated||Date.now(),L:r.lettre,who:null});delete r.lettre}}}
+function openLetter(cvId,fresh){
+ const a=me();if(!a)return;ensureLetters(a);
+ if(!isIll(a)){a.lastL=null;save();go('lettre');return}
+ let lr=!fresh&&cvId?a.lettres.find(l=>l.cvId===cvId):null;
+ if(!lr){const c=cvId&&a.cvs.find(r=>r.id===cvId);lr={id:uid(),cvId:c?c.id:null,created:Date.now(),updated:Date.now(),L:null,who:c?null:cleanWho({nom:a.nom,tel:fmtTel(a.tel),ville:'Brazzaville'})};a.lettres.unshift(lr)}
+ a.lastL=lr.id;save();go('lettre');
+}
 const isIll=a=>!!(a&&a.plan&&a.plan.until>Date.now()&&a.plan.id==='illimite');
 function objet(L,d){const po=L.poste.trim()||d.titre.trim();if(L.source==='spontanee')return 'Candidature spontanée'+(po?' au poste '+deX(po):'');return po?(/^stage/i.test(po)?'Candidature pour un '+lc(po):'Candidature au poste '+deX(po)):'Candidature'}
 function genLetter(L,d){
@@ -1188,7 +1233,7 @@ Réponds uniquement avec un objet JSON : {"paragraphes":["…","…","…","…"
  return ps.length>=2?ps.join('\n\n'):null;
 }
 function renderLetter(){
- const el=$('#cv');if(!el||!rec||!rec.lettre)return;const L=rec.lettre,d=S;
+ const el=$('#cv');if(!el||!LR||!LR.L)return;const L=LR.L,d=S;
  el.className=`cv lt lt-${d.tpl}`;el.style.setProperty('--a',d.acc);
  const paras=L.texte.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
  const to=[L.entreprise.trim()&&`<b>${esc(L.entreprise.trim())}</b>`,L.dest.trim()&&`<p>À l'attention de ${esc(L.dest.trim())}</p>`,...lines(L.adr).map(x=>`<p>${esc(x)}</p>`)].filter(Boolean).join('');
@@ -1200,46 +1245,61 @@ function renderLetter(){
   <p class="pb sg">${esc(d.nom.trim())}</p>`;
  const n=paginate(el),pg=$('#pages');if(pg)pg.textContent=n>1?`${n} pages`:'1 page';fitEd();
 }
-function plainLetter(){const L=rec.lettre,d=S,out=[d.nom.trim(),...[d.titre,d.tel,d.email,d.ville].filter(x=>x.trim())];
+function plainLetter(){const L=LR.L,d=S,out=[d.nom.trim(),...[d.titre,d.tel,d.email,d.ville].filter(x=>x.trim())];
  const to=[L.entreprise,L.dest.trim()?"À l'attention de "+L.dest.trim():'',...lines(L.adr)].filter(x=>x&&x.trim());
  if(to.length)out.push('',...to);
  out.push('',`${L.ville.trim()?L.ville.trim()+', le ':'Le '}${day(Date.now())}`,'','Objet : '+objet(L,d),'','Madame, Monsieur,','');
  for(const x of L.texte.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean))out.push(x,'');
  out.push(d.nom.trim());return out.join('\n').trim()}
 function vLetter(){
- const a=me();rec=a.cvs.find(r=>r.id===a.last)||a.cvs[0];
- if(!rec){app.innerHTML=`<section class="wrap page"><h1>Lettre de motivation</h1><div class="empty"><p>La lettre reprend les informations de votre CV. Créez d'abord votre CV, puis revenez ici.</p><a class="b o" href="#nouveau">Créer mon CV</a></div></section>`;return}
- rec.data=cleanCV(rec.data);S=rec.data;a.last=rec.id;
+ const a=me();ensureLetters(a);
  if(!isIll(a)){const P=PLANS.find(x=>x.id==='illimite');
-  app.innerHTML=`<section class="wrap page"><h1>Lettre de motivation</h1><div class="status"><p><b>Incluse dans la formule Illimité.</b></p><p>Sala CV rédige une lettre de motivation à partir de votre CV, adaptée à l'entreprise et au poste visés. Avec la formule Illimité à ${fmt(P.prix)} FCFA par mois, vous créez autant de CV et de lettres que vous voulez.</p></div><div class="ctas lock"><button type="button" class="b o" data-plan="illimite">Passer à Illimité</button><a class="b t" href="#cv">Retour au CV</a></div></section>`;return}
- const L=rec.lettre=cleanL(rec.lettre,S);
+  app.innerHTML=`<section class="wrap page"><h1>Lettre de motivation</h1><div class="status"><p><b>Incluse dans la formule Illimité.</b></p><p>Sala CV rédige une lettre de motivation adaptée à l'entreprise et au poste visés, à partir de votre CV ou de quelques informations. Avec la formule Illimité à ${fmt(P.prix)} FCFA par mois, vous créez autant de CV et de lettres que vous voulez.</p></div><div class="ctas lock"><button type="button" class="b o" data-plan="illimite">Passer à Illimité</button><a class="b t" href="#mes-cv">Mes CV</a></div></section>`;return}
+ LR=a.lettres.find(l=>l.id===a.lastL);
+ if(!LR){go('mes-cv');return}
+ rec=LR.cvId?a.cvs.find(r=>r.id===LR.cvId)||null:null;
+ if(LR.cvId&&!rec){LR.cvId=null;LR.who=cleanWho(LR.who||{nom:a.nom,tel:fmtTel(a.tel)})}
+ if(rec){rec.data=cleanCV(rec.data);S=rec.data;a.last=rec.id}else{LR.who=cleanWho(LR.who);S=whoCV(LR.who)}
+ const L=LR.L=cleanL(LR.L,S),W=LR.who;
  paint=renderLetter;plainFn=plainLetter;pdfName='Lettre de motivation';
  const lf=(k,label,ph,cls='')=>`<div class="f ${cls}"><label for="l-${k}">${label}</label><input id="l-${k}" data-l="${k}" value="${esc(L[k])}" placeholder="${esc(ph)}" autocomplete="off"></div>`;
+ const wf=(k,label,ph,cls='',type='text')=>`<div class="f ${cls}"><label for="w2-${k}">${label}</label><input id="w2-${k}" data-w="${k}" type="${type}" value="${esc(W[k])}" placeholder="${esc(ph)}" autocomplete="off"></div>`;
+ const P=PROF[S.type]||PROF.diplome;
+ const whoBlock=rec?'':`<div class="blk"><h2>Vos informations</h2><div class="g">${wf('nom','Prénom et nom','Ex. Merveille Ngoma','full')}
+   <div class="f full"><label for="w2-type">Votre domaine</label><select id="w2-type" data-w="type"><option value="">Choisir…</option>${Object.entries(PROF).map(([k,p])=>`<option value="${k}"${W.type===k?' selected':''}>${p.n}</option>`).join('')}</select></div>
+   ${wf('tel','Téléphone','Ex. 06 512 34 78','','tel')}${wf('email','E-mail (facultatif)','Ex. prenom.nom@email.com','','email')}${wf('ville','Ville','Ex. Brazzaville')}
+   ${wf('poste','Poste actuel (facultatif)','Ex. '+P.ex.poste)}${wf('org','Employeur actuel (facultatif)','Ex. Boutique du Plateau','full')}
+   ${wf('diplome','Dernier diplôme (facultatif)','Ex. '+P.ex.dip,'full')}${wf('ecole','Établissement (facultatif)','Ex. '+P.ex.ecole,'full')}${wf('comp','Vos principales compétences','Ex. accueil client, vente, encaissement','full')}</div></div>`;
  app.innerHTML=`<div class="ed" data-tab="edit">
-  <div class="edbar"><a class="b t" href="#cv">Retour au CV</a><span class="edt">Lettre de motivation de ${esc(S.nom.trim()||'sans nom')}</span><div class="acts"><button type="button" class="b" id="copy">Copier le texte</button><button type="button" class="b p" id="pdf">Télécharger en PDF</button></div></div>
+  <div class="edbar"><a class="b t" href="#mes-cv">Mes CV</a>${rec?'<a class="b t" href="#cv">Voir le CV</a>':''}<span class="edt">Lettre de motivation${L.entreprise.trim()?' pour '+esc(L.entreprise.trim()):''}</span><div class="acts"><button type="button" class="b" id="copy">Copier le texte</button><button type="button" class="b p" id="pdf">Télécharger en PDF</button></div></div>
   <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-t="edit">Rédiger</button><button type="button" role="tab" aria-selected="false" data-t="view">Aperçu</button></div>
   <div class="panes"><section class="pane edit" aria-label="Informations de la lettre"><form id="lf" novalidate class="blk">
-   <p class="note">Quelques informations sur l'entreprise : Sala CV rédige la lettre à partir de votre CV.</p>
+   <p class="note">${rec?`Sala CV rédige la lettre à partir du ${esc('CV de '+(S.nom||'sans nom'))}. Indiquez l'entreprise et le poste visés.`:'Sans CV : donnez quelques informations sur vous et sur l\'entreprise, Sala CV rédige la lettre.'}</p>
+   ${whoBlock}
+   <div class="blk"><h2>La candidature</h2>
    <div class="f"><span class="lb" id="lsx">Rédiger au</span><div class="segs" role="radiogroup" aria-labelledby="lsx"><label class="opt"><input type="radio" name="lsexe" value="f"${L.sexe==='f'?' checked':''}><span>Féminin</span></label><label class="opt"><input type="radio" name="lsexe" value="m"${L.sexe==='m'?' checked':''}><span>Masculin</span></label></div></div>
-   <div class="g">${lf('entreprise','Entreprise visée','Ex. Société Atlantique de Distribution','full')}${lf('poste','Poste visé','Ex. '+((PROF[S.type]||PROF.diplome).ex.poste),'full')}
+   <div class="g">${lf('entreprise','Entreprise visée','Ex. Société Atlantique de Distribution','full')}${lf('poste','Poste visé','Ex. '+P.ex.poste,'full')}
    <div class="f full"><label for="l-source">Type de candidature</label><select id="l-source" data-l="source">${SRC.map(([k,n])=>`<option value="${k}"${L.source===k?' selected':''}>${n}</option>`).join('')}</select></div>
    ${lf('dest',"À l'attention de (facultatif)",'Ex. Monsieur le Directeur des ressources humaines','full')}${lf('adr',"Adresse de l'entreprise (facultatif)",'Ex. Avenue de la Paix, Brazzaville','full')}${lf('ville',"Ville d'envoi",'Ex. Brazzaville')}</div>
-   <div class="f"><label for="l-motiv">Pourquoi cette entreprise ? (facultatif)</label><textarea id="l-motiv" data-l="motiv" rows="3" placeholder="Ex. Votre développement à Pointe-Noire et votre engagement pour la formation des jeunes.">${esc(L.motiv)}</textarea><small>Une ou deux phrases suffisent : elles rendent la lettre personnelle.</small></div>
+   <div class="f"><label for="l-motiv">Pourquoi cette entreprise ? (facultatif)</label><textarea id="l-motiv" data-l="motiv" rows="3" placeholder="Ex. Votre développement à Pointe-Noire et votre engagement pour la formation des jeunes.">${esc(L.motiv)}</textarea><small>Une ou deux phrases suffisent : elles rendent la lettre personnelle.</small></div></div>
    <p class="err" id="l-err" role="alert"></p>
    <button class="b o wide" id="l-go">${L.texte?'Réécrire la lettre':'Rédiger ma lettre'}</button></form>
    <div class="f" style="margin-top:22px"><label for="l-texte">Texte de la lettre</label><textarea id="l-texte" data-l="texte" rows="16" placeholder="Cliquez sur « Rédiger ma lettre » : le texte apparaîtra ici et vous pourrez le modifier.">${esc(L.texte)}</textarea><small>Séparez les paragraphes par une ligne vide.</small></div></section>
-  <section class="pane view" aria-label="Aperçu de la lettre"><div class="bar"><span class="pages" id="pages"></span><span class="note">Police et couleur reprises de votre CV.</span></div><div class="stage" id="stage"><div class="frame" id="frame"><div class="zoom" id="zoom"><div id="cv" class="cv"></div></div></div></div></section></div></div>`;
+  <section class="pane view" aria-label="Aperçu de la lettre"><div class="bar"><span class="pages" id="pages"></span><span class="note">${rec?'Police et couleur reprises de votre CV.':'Mise en page classique.'}</span></div><div class="stage" id="stage"><div class="frame" id="frame"><div class="zoom" id="zoom"><div id="cv" class="cv"></div></div></div></div></section></div></div>`;
  const ed=$('.ed');
  $$('.tabs button',ed).forEach(b=>b.addEventListener('click',()=>{ed.dataset.tab=b.dataset.t;$$('.tabs button',ed).forEach(x=>x.setAttribute('aria-selected',x===b));fitEd()}));
  const pane=$('.pane.edit',ed);
- pane.addEventListener('input',e=>{const k=e.target.dataset.l;if(k){L[k]=e.target.value;changed()}});
+ pane.addEventListener('input',e=>{const t=e.target,k=t.dataset.l,w=t.dataset.w;
+  if(k){L[k]=t.value;if(k==='entreprise'){const h=$('.edbar .edt');if(h)h.textContent='Lettre de motivation'+(t.value.trim()?' pour '+t.value.trim():'')}changed()}
+  else if(w&&LR.who){LR.who[w]=t.value;S=whoCV(LR.who);changed()}});
  pane.addEventListener('change',e=>{if(e.target.name==='lsexe'){L.sexe=e.target.value;changed()}});
  $('#lf').addEventListener('submit',e=>{e.preventDefault();writeLetter()});
  $('#pdf').addEventListener('click',exportPdf);$('#copy').addEventListener('click',copyText);
  renderLetter();ro.observe($('#stage'));
 }
 async function writeLetter(){
- const r0=rec,L=rec.lettre,err=$('#l-err');err.textContent='';
+ const r0=LR,L=LR.L,err=$('#l-err');err.textContent='';
+ if(!rec&&!S.nom.trim()){err.textContent='Indiquez votre prénom et votre nom.';$('#w2-nom')?.focus();return}
  if(!L.sexe){err.textContent='Choisissez féminin ou masculin pour accorder la lettre.';return}
  if(!L.poste.trim()&&!S.titre.trim()){err.textContent='Indiquez le poste visé.';$('#l-poste').focus();return}
  const old=L.texte,btn=$('#l-go');btn.disabled=true;btn.textContent='Rédaction en cours…';
@@ -1247,7 +1307,7 @@ async function writeLetter(){
  const smp=await capW('sample',3000);
  if(smp){try{const r=await Promise.race([aiLetter(smp,L,S),new Promise(r=>setTimeout(()=>r(null),60000))]);if(r)t=r}catch(e){}}
  L.texte=t;r0.updated=Date.now();save();
- if(rec!==r0||!$('#l-texte'))return;
+ if(LR!==r0||!$('#l-texte'))return;
  $('#l-texte').value=t;btn.disabled=false;btn.textContent='Réécrire la lettre';renderLetter();
  if(innerWidth<900){const ed=$('.ed');ed.dataset.tab='view';$$('.tabs button',ed).forEach(x=>x.setAttribute('aria-selected',x.dataset.t==='view'));fitEd();scrollTo(0,0)}
  toast(old?'Lettre réécrite.':'Votre lettre est prête. Relisez-la et personnalisez-la si besoin.',old?()=>{L.texte=old;const ta=$('#l-texte');if(ta)ta.value=old;changed()}:undefined);
