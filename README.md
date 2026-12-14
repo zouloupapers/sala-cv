@@ -25,7 +25,7 @@ L'utilisateur choisit son métier, répond à quatre étapes de questions (ident
 
 ## Ouvrir le site
 
-Tout le site tient dans un seul fichier : `index.html`. Ouvrez-le dans un navigateur, ou activez GitHub Pages (Settings > Pages > branche `main`, dossier `/`).
+Tout le site tient dans un seul fichier : `index.html`. Le logo (le S de Sala tracé d'un seul trait) est aussi disponible seul dans `logo.svg`. Ouvrez-le dans un navigateur, ou activez GitHub Pages (Settings > Pages > branche `main`, dossier `/`).
 
 ## Prochaines étapes
 

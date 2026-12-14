@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"%3E%3Crect width="64" height="64" rx="16" fill="%231d3fd1"/%3E%3Cpath d="M44 18H24A7 7 0 0 0 24 32H40A7 7 0 0 1 40 46H17" fill="none" stroke="%23fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/%3E%3Ccircle cx="51" cy="18" r="4.5" fill="%23ff7a1a"/%3E%3C/svg%3E">
 <title>Sala CV par Esika Net</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,8 +27,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .logo{font-weight:800;font-stretch:125%;font-size:24px;text-decoration:none;color:var(--ink);letter-spacing:-.01em;display:inline-flex;align-items:center;gap:10px}
 .logo span{display:flex;flex-direction:column;line-height:1}
 .logo small{font-size:11.5px;font-weight:600;font-stretch:100%;letter-spacing:0;color:var(--mute);margin-top:3px}
-.logo i{width:20px;height:26px;background:var(--tang);border-radius:3px;position:relative;transform:rotate(-7deg);flex:none}
-.logo i::before{content:'';position:absolute;left:4px;right:4px;top:7px;height:2px;background:#fff;box-shadow:0 5px 0 #fff,0 10px 0 #fff}
+.logo .lm{flex:none;transition:transform .25s}
 .hr{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 nav a[aria-current=page]{background:var(--soft)}
@@ -263,8 +263,6 @@ dialog[open]{animation:din .26s cubic-bezier(.2,.7,.2,1)}
 .cst .chk:has(input:checked){border-color:var(--blue);background:var(--soft)}
 .cst .acts2{display:flex;flex-direction:column;gap:10px;margin-top:6px}
 .cst .mark{display:flex;align-items:center;gap:10px;font-weight:800;font-stretch:125%;font-size:18px}
-.cst .mark i{width:18px;height:24px;background:var(--tang);border-radius:3px;position:relative;transform:rotate(-7deg)}
-.cst .mark i::before{content:'';position:absolute;left:4px;right:4px;top:6px;height:2px;background:#fff;box-shadow:0 5px 0 #fff,0 10px 0 #fff}
 .cbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--ink);color:var(--bg);padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center;box-shadow:0 -8px 24px rgba(4,10,50,.25);animation:up .35s cubic-bezier(.2,.7,.2,1)}
 .cbar[hidden]{display:none}
 .cbar p{max-width:60ch;font-size:15px}
@@ -368,8 +366,7 @@ body.needc .legal{padding-bottom:140px}
 @media(min-width:900px){body[data-view=cv],body[data-view=lettre]{height:100dvh}}
 @media(max-width:600px){.top{padding:8px 12px}.logo{font-size:21px}nav{gap:2px}nav .b{padding:0 10px;font-size:14px}}
 @media(max-width:520px){.g{grid-template-columns:1fr}.card{margin:20px 12px;padding:20px}.nav2 .b{flex:1}}
-.logo i{transition:transform .25s}
-.logo:hover i{transform:rotate(5deg)}
+.logo:hover .lm{transform:rotate(-6deg)}
 @keyframes up{from{opacity:0;transform:translateY(16px)}}
 @keyframes fade{from{opacity:0}}
 @keyframes rise{from{opacity:0;transform:translateY(60px)}}
@@ -421,10 +418,10 @@ body.needc .legal{padding-bottom:140px}
 </style>
 </head>
 <body data-view="accueil">
-<header class="top" id="top"><a class="logo" href="#accueil" aria-label="Sala CV, un produit Esika Net"><i></i><span>Sala CV<small>par Esika Net</small></span></a><div class="hr"><nav id="nav" aria-label="Navigation principale"></nav></div></header>
+<header class="top" id="top"><a class="logo" href="#accueil" aria-label="Sala CV, un produit Esika Net"><svg class="lm" viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1d3fd1"/><path d="M44 18H24A7 7 0 0 0 24 32H40A7 7 0 0 1 40 46H17" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="51" cy="18" r="4.5" fill="#ff7a1a"/></svg><span>Sala CV<small>par Esika Net</small></span></a><div class="hr"><nav id="nav" aria-label="Navigation principale"></nav></div></header>
 <main id="app"><div class="gen"><h1>Sala CV</h1><p class="note">Chargement…</p></div></main>
 <input type="file" id="ph-in" accept="image/*" hidden>
-<dialog id="cst" class="cst" aria-labelledby="cst-t" aria-describedby="cst-d"><div class="mark" aria-hidden="true"><i></i>Sala CV</div><h2 id="cst-t">Bienvenue sur Sala CV</h2><p class="lead2" id="cst-d">Avant de commencer, merci de lire et d'accepter nos règles. En bref :</p><ul><li>Vos informations servent uniquement à créer vos CV et lettres de motivation. Elles ne sont jamais vendues ni utilisées pour de la publicité.</li><li>Vous restez responsable du contenu de vos CV : relisez-les avant de les envoyer.</li><li>Le site garde dans votre navigateur seulement votre connexion et vos brouillons.</li></ul><label class="chk"><input type="checkbox" id="cst-ok"><span>J'ai lu et j'accepte les <a href="#conditions">conditions d'utilisation</a> et la <a href="#confidentialite">politique de confidentialité</a>.</span></label><p class="err" id="cst-err" role="alert"></p><div class="acts2"><button type="button" class="b p wide" id="cst-go">Accepter et continuer</button><p class="note">Détails sur le stockage dans votre navigateur : <a href="#cookies">politique cookies</a>.</p></div></dialog>
+<dialog id="cst" class="cst" aria-labelledby="cst-t" aria-describedby="cst-d"><div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="28" height="28"><rect width="64" height="64" rx="16" fill="#1d3fd1"/><path d="M44 18H24A7 7 0 0 0 24 32H40A7 7 0 0 1 40 46H17" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="51" cy="18" r="4.5" fill="#ff7a1a"/></svg>Sala CV</div><h2 id="cst-t">Bienvenue sur Sala CV</h2><p class="lead2" id="cst-d">Avant de commencer, merci de lire et d'accepter nos règles. En bref :</p><ul><li>Vos informations servent uniquement à créer vos CV et lettres de motivation. Elles ne sont jamais vendues ni utilisées pour de la publicité.</li><li>Vous restez responsable du contenu de vos CV : relisez-les avant de les envoyer.</li><li>Le site garde dans votre navigateur seulement votre connexion et vos brouillons.</li></ul><label class="chk"><input type="checkbox" id="cst-ok"><span>J'ai lu et j'accepte les <a href="#conditions">conditions d'utilisation</a> et la <a href="#confidentialite">politique de confidentialité</a>.</span></label><p class="err" id="cst-err" role="alert"></p><div class="acts2"><button type="button" class="b p wide" id="cst-go">Accepter et continuer</button><p class="note">Détails sur le stockage dans votre navigateur : <a href="#cookies">politique cookies</a>.</p></div></dialog>
 <div class="cbar" id="cbar" hidden role="region" aria-label="Acceptation des conditions"><p>Pour utiliser Sala CV, acceptez les <a href="#conditions">conditions d'utilisation</a> et la <a href="#confidentialite">politique de confidentialité</a>.</p><button type="button" class="b o" id="cbar-go">J'accepte</button></div>
 <dialog id="dlg" aria-labelledby="dlg-t"><div class="dh"><h2 id="dlg-t"></h2><button type="button" class="ic" id="dlg-x" aria-label="Fermer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><div id="dlg-b"></div></dialog>
 <div id="toast" role="status" aria-live="polite"><span></span><button type="button">Annuler</button></div>
