@@ -13,6 +13,7 @@ L'utilisateur choisit son métier, répond à quatre étapes de questions (ident
 - Éditeur avec 3 modèles (Moderne, Classique, Épuré), 6 couleurs, aperçu A4 sur plusieurs pages
 - Lettre de motivation rédigée à partir du CV (formule Illimité)
 - Export PDF et copie du texte
+- Analyse de CV gratuite : l'utilisateur dépose son CV (PDF, Word .docx ou texte collé) ou choisit un de ses CV Sala CV, et reçoit une note sur 10, ses points forts, ses défauts, les améliorations prioritaires et un bilan par rubrique
 - Abonnements en FCFA : Essentiel 1 000 FCFA (3 CV / 30 jours), Illimité 5 000 FCFA (CV et lettres illimités)
 - Pages Conditions d'utilisation, Politique de confidentialité et Politique cookies
 - Animations, désactivées automatiquement si l'appareil demande moins d'animations
@@ -22,6 +23,7 @@ L'utilisateur choisit son métier, répond à quatre étapes de questions (ident
 - Les comptes, CV et lettres sont enregistrés dans le navigateur (localStorage), pas sur un serveur.
 - Le paiement MTN MoMo / Airtel Money est simulé : aucun argent n'est débité.
 - La rédaction se fait avec des modèles par métier, sans IA en ligne dans cette version.
+- L'analyse de CV se fait dans le navigateur avec des règles (rubriques, coordonnées, dates, chiffres, longueur, informations personnelles à retirer). Les CV scannés (images) ne peuvent pas être analysés sans IA : l'utilisateur colle alors le texte.
 
 ## Ouvrir le site
 
