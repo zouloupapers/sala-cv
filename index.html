@@ -279,7 +279,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)}
 .cvs .acts .b{min-width:0;padding-inline:10px}
 .lay{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:start;margin-top:4px}
 .lay .cvs{margin-top:8px}
-.lside{position:sticky;top:16px;border:1.5px solid var(--line);border-radius:18px;padding:20px;background:var(--soft);display:flex;flex-direction:column;gap:14px}
+.scol{position:sticky;top:16px;display:flex;flex-direction:column;gap:16px;align-self:start}
+.lside{border:1.5px solid var(--line);border-radius:18px;padding:20px;background:var(--soft);display:flex;flex-direction:column;gap:14px}
 .lsh{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .lsh h2{font-size:22px;font-weight:800}
 .lnew{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
@@ -291,7 +292,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)}
 .lts .acts{display:flex;gap:6px;flex-wrap:wrap}
 .lts .b{min-height:40px;font-size:14px}
 .lempty{color:var(--mute);font-size:14.5px}
-@media(max-width:899px){.lay{grid-template-columns:1fr}.lside{position:static}}
+@media(max-width:899px){.lay{grid-template-columns:1fr}.scol{position:static}}
 .empty{margin-top:24px;padding:32px;border:1.5px dashed var(--line);border-radius:16px;display:flex;flex-direction:column;gap:16px;align-items:flex-start;max-width:640px}
 .status{margin:16px 0 8px;padding:18px 20px;border-radius:14px;background:var(--soft);max-width:760px;display:flex;flex-direction:column;gap:4px}
 .hint{font-weight:600;color:var(--blue);margin-top:10px}
@@ -1120,16 +1121,17 @@ function vList(){
  const before=a.lettres.length;a.lettres=a.lettres.filter(l=>l.L&&((l.L.texte||'').trim()||(l.L.entreprise||'').trim()));if(a.lettres.length!==before)save();
  const ill=isIll(a),P=PLANS.find(x=>x.id==='illimite');
  const cvName=r=>`CV de ${r.data.nom||'sans nom'}${r.data.titre?', '+r.data.titre:''}`;
+ const anCard=`<section class="lside ancta" aria-labelledby="an-h"><div class="lsh"><h2 id="an-h">Analyse de CV</h2><span class="pill">Gratuit</span></div><p>Une note sur 10, les défauts et les améliorations à faire, pour un CV Sala CV ou un CV fait ailleurs (PDF ou Word).</p><a class="b p wide" href="#analyse">Analyser un CV</a></section>`;
  const side=ill?`<aside class="lside" aria-labelledby="lt-h"><div class="lsh"><h2 id="lt-h">Lettres de motivation</h2><span class="pill">Illimité</span></div>
    <p class="note">Une lettre adaptée à chaque candidature, rédigée à partir de votre CV ou de quelques informations.</p>
    <div class="lnew">${a.cvs.length?`<label class="lb" for="lt-base">Rédiger à partir de</label><select id="lt-base">${a.cvs.map(r=>`<option value="${r.id}">${esc(cvName(r))}</option>`).join('')}<option value="">Sans CV : je remplis quelques informations</option></select>`:`<p class="note">Vous n'avez pas encore de CV : la lettre se rédige à partir de quelques informations sur vous.</p>`}
    <button type="button" class="b o wide" data-nl>Nouvelle lettre de motivation</button></div>
    ${a.lettres.length?`<ul class="lts">${a.lettres.map(l=>{const c=l.cvId&&a.cvs.find(r=>r.id===l.cvId);return `<li><div><b>${esc((l.L.entreprise||'').trim()||'Entreprise à préciser')}</b><span>${esc((l.L.poste||'').trim()||'Poste à préciser')}</span><span>${c?'D\'après le '+esc(cvName(c)):'Sans CV'}, modifiée le ${day(l.updated)}</span></div><div class="acts"><button type="button" class="b" data-ol="${l.id}">Ouvrir</button><button type="button" class="b t" data-xl="${l.id}" aria-label="Supprimer la lettre pour ${esc((l.L.entreprise||'').trim()||'cette entreprise')}">Supprimer</button></div></li>`}).join('')}</ul>`:'<p class="lempty">Aucune lettre pour l\'instant.</p>'}</aside>`
   :`<aside class="lside" aria-labelledby="lt-h"><h2 id="lt-h" style="font-size:22px">Lettres de motivation</h2><p>Incluse dans la formule Illimité : Sala CV rédige une lettre adaptée à chaque candidature, à partir de votre CV.</p><p class="note">${fmt(P.prix)} FCFA par mois, CV et lettres illimités.</p><button type="button" class="b o wide" data-plan="illimite">Passer à Illimité</button></aside>`;
- app.innerHTML=`<section class="wrap page"><div class="ph2"><h1>Mes CV</h1><a class="b p" href="#nouveau">Nouveau CV</a></div>
+ app.innerHTML=`<section class="wrap page"><div class="ph2"><h1>Mes CV</h1><div class="ctas"><a class="b" href="#analyse">Analyser un CV</a><a class="b p" href="#nouveau">Nouveau CV</a></div></div>
   <p class="note">${a.draft&&a.draft.type?'Un questionnaire est en cours : <a href="#nouveau">reprendre où vous en étiez</a>. ':''}Abonnement : ${credLabel(a)}.</p>
   <div class="lay"><div class="lmain">${a.cvs.length?`<ul class="cvs">${a.cvs.map(r=>`<li><button type="button" class="mini" data-o="${r.id}" aria-label="Ouvrir le CV de ${esc(r.data.nom||'sans nom')}"><div class="cv"></div></button><div><b>${esc(r.data.nom||'Sans nom')}</b><span>${esc(r.data.titre||(PROF[r.type]||{}).n||'')}</span><span>Modifié le ${day(r.updated)}</span></div><div class="acts"><button type="button" class="b" data-o="${r.id}">Ouvrir</button><button type="button" class="b" data-an="${r.id}">Analyser</button>${ill?`<button type="button" class="b" data-lt="${r.id}">Lettre</button>`:''}<button type="button" class="b t" data-x="${r.id}">Supprimer</button></div></li>`).join('')}</ul>`
-  :`<div class="empty"><h2>Pas encore de CV</h2><p>Répondez à quelques questions sur votre profil et Sala CV le rédige pour vous.</p><a class="b o" href="#nouveau">Créer mon CV</a></div>`}</div>${side}</div></section>`;
+  :`<div class="empty"><h2>Pas encore de CV</h2><p>Répondez à quelques questions sur votre profil et Sala CV le rédige pour vous.</p><a class="b o" href="#nouveau">Créer mon CV</a></div>`}</div><div class="scol">${anCard}${side}</div></div></section>`;
  $$('.mini',app).forEach(m=>{const r=a.cvs.find(x=>x.id===m.dataset.o);const c=m.querySelector('.cv');paintCV(c,cleanCV(r.data));c.style.height=PH+'px';ro.observe(m)});
  fitMinis();
 }
