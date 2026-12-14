@@ -101,7 +101,13 @@ main{flex:1;display:flex;flex-direction:column}
 .plan .qt{font-weight:700;color:var(--blue)}
 .plan ul{margin:0;padding-left:18px;color:var(--mute);font-size:15px;flex:1}
 .plan .tag{align-self:flex-start;font-size:13px;font-weight:700;background:var(--tang);color:#0e1433;border-radius:6px;padding:2px 8px}
-footer{background:var(--ink);color:var(--bg);padding:28px 0;font-size:14px}
+footer{background:light-dark(#0e1433,#050a26);color:#eef0fa;padding:28px 0;font-size:14px}
+.thm{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;flex:none;transition:background-color .2s,border-color .2s}
+.thm:hover{background:var(--soft)}
+.thm svg{transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.thm:hover svg{transform:rotate(-18deg)}
+body{transition:background-color .3s ease,color .3s ease}
+
 footer .wrap{display:flex;flex-wrap:wrap;gap:14px 32px;justify-content:space-between;align-items:flex-start}
 footer b{font-size:16px}
 footer p{opacity:.85;margin-top:4px}
@@ -278,7 +284,7 @@ dialog[open]{animation:din .26s cubic-bezier(.2,.7,.2,1)}
 .cst .chk:has(input:checked){border-color:var(--blue);background:var(--soft)}
 .cst .acts2{display:flex;flex-direction:column;gap:10px;margin-top:6px}
 .cst .mark{display:flex;align-items:center;gap:10px;font-weight:800;font-stretch:125%;font-size:18px}
-.cbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--ink);color:var(--bg);padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center;box-shadow:0 -8px 24px rgba(4,10,50,.25);animation:up .35s cubic-bezier(.2,.7,.2,1)}
+.cbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:light-dark(#0e1433,#050a26);color:#eef0fa;padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center;box-shadow:0 -8px 24px rgba(4,10,50,.25);animation:up .35s cubic-bezier(.2,.7,.2,1)}
 .cbar[hidden]{display:none}
 .cbar p{max-width:60ch;font-size:15px}
 .cbar a{color:inherit}
@@ -433,7 +439,7 @@ body.needc .legal{padding-bottom:140px}
 </style>
 </head>
 <body data-view="accueil">
-<header class="top" id="top"><a class="logo" href="#accueil" aria-label="Sala CV, un produit Esika Net"><svg class="lm" viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1d3fd1"/><path d="M44 18H24A7 7 0 0 0 24 32H40A7 7 0 0 1 40 46H17" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="51" cy="18" r="4.5" fill="#ff7a1a"/></svg><span>Sala CV<small>par Esika Net</small></span></a><div class="hr"><nav id="nav" aria-label="Navigation principale"></nav></div></header>
+<header class="top" id="top"><a class="logo" href="#accueil" aria-label="Sala CV, un produit Esika Net"><svg class="lm" viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1d3fd1"/><path d="M44 18H24A7 7 0 0 0 24 32H40A7 7 0 0 1 40 46H17" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="51" cy="18" r="4.5" fill="#ff7a1a"/></svg><span>Sala CV<small>par Esika Net</small></span></a><div class="hr"><nav id="nav" aria-label="Navigation principale"></nav><button type="button" class="thm" id="thm" aria-label="Changer de thème"></button></div></header>
 <main id="app"><div class="gen"><h1>Sala CV</h1><p class="note">Chargement…</p></div></main>
 <input type="file" id="ph-in" accept="image/*" hidden>
 <dialog id="cst" class="cst" aria-labelledby="cst-t" aria-describedby="cst-d"><div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="28" height="28"><rect width="64" height="64" rx="16" fill="#1d3fd1"/><path d="M44 18H24A7 7 0 0 0 24 32H40A7 7 0 0 1 40 46H17" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="51" cy="18" r="4.5" fill="#ff7a1a"/></svg>Sala CV</div><h2 id="cst-t">Bienvenue sur Sala CV</h2><p class="lead2" id="cst-d">Avant de commencer, merci de lire et d'accepter nos règles. En bref :</p><ul><li>Vos informations servent uniquement à créer vos CV et lettres de motivation. Elles ne sont jamais vendues ni utilisées pour de la publicité.</li><li>Vous restez responsable du contenu de vos CV : relisez-les avant de les envoyer.</li><li>Le site garde dans votre navigateur seulement votre connexion et vos brouillons.</li></ul><label class="chk"><input type="checkbox" id="cst-ok"><span>J'ai lu et j'accepte les <a href="#conditions">conditions d'utilisation</a> et la <a href="#confidentialite">politique de confidentialité</a>.</span></label><p class="err" id="cst-err" role="alert"></p><div class="acts2"><button type="button" class="b p wide" id="cst-go">Accepter et continuer</button><p class="note">Détails sur le stockage dans votre navigateur : <a href="#cookies">politique cookies</a>.</p></div></dialog>
@@ -702,6 +708,17 @@ function openDlg(title,html){$('#dlg-t').textContent=title;$('#dlg-b').innerHTML
 const closeDlg=()=>{if(dlg.open)dlg.close()};
 $('#dlg-x').addEventListener('click',closeDlg);
 dlg.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b){const ta=$('#dlg-b textarea');if(ta){ta.select();navigator.clipboard?.writeText(ta.value).then(()=>toast('Texte copié.'),()=>toast('Sélectionnez le texte puis copiez-le.'))}}});
+
+
+/* ---------- Mode sombre / clair ---------- */
+const TKEY='salacv-theme',root=document.documentElement,ICO={moon:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',sun:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'};
+const effTheme=()=>{const t=root.dataset.theme;return t==='dark'||t==='light'?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')};
+function themeBtn(){const b=$('#thm');if(!b)return;const d=effTheme()==='dark',l=d?'Passer en mode clair':'Passer en mode sombre';b.innerHTML=d?ICO.sun:ICO.moon;b.setAttribute('aria-label',l);b.title=l}
+try{const s=localStorage.getItem(TKEY);if(s==='dark'||s==='light')root.dataset.theme=s}catch(e){}
+themeBtn();
+$('#thm').addEventListener('click',()=>{const t=effTheme()==='dark'?'light':'dark';root.dataset.theme=t;try{localStorage.setItem(TKEY,t)}catch(e){}themeBtn()});
+new MutationObserver(()=>{let s=null;try{s=localStorage.getItem(TKEY)}catch(e){}if((s==='dark'||s==='light')&&root.dataset.theme!==s){root.dataset.theme=s;return}themeBtn()}).observe(root,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',themeBtn);
 
 /* ---------- Navigation ---------- */
 let nextRoute=null,pending=false,authMode='up',S=null,rec=null,W=null;
