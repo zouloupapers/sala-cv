@@ -14,7 +14,7 @@ L'utilisateur choisit son métier, répond à quatre étapes de questions (ident
 - Lettre de motivation rédigée à partir du CV (formule Illimité)
 - Export PDF et copie du texte
 - Analyse de CV gratuite : l'utilisateur dépose son CV (PDF, Word .docx ou texte collé) ou choisit un de ses CV Sala CV, et reçoit une note sur 10, ses points forts, ses défauts, les améliorations prioritaires et un bilan par rubrique
-- Abonnements en FCFA : Essentiel 1 000 FCFA (3 CV / 30 jours), Illimité 5 000 FCFA (CV et lettres illimités)
+- Formules en FCFA : Essentiel 1 000 FCFA, un pack de 3 CV sans limite de durée (quand les 3 CV sont faits, on reprend un pack ; plusieurs packs s'additionnent) ; Illimité 5 000 FCFA pour 30 jours (CV et lettres illimités)
 - Accompagnement emploi et stage : 1 500 FCFA / 30 jours (où postuler, compétences à mettre en avant, dossier relu, préparation à l'entretien, suivi WhatsApp, conférence de janvier 2027). Se cumule avec une formule CV ; un nouveau paiement prolonge la période en cours
 - Paiement MTN MoMo et Airtel Money par OpenPay, confirmé côté serveur
 - Pages Conditions d'utilisation, Politique de confidentialité et Politique cookies
@@ -39,20 +39,20 @@ Projet Supabase **sala-cv** (région Paris, eu-west-3), adresse de l'API : `http
 
 | Table | Contenu |
 |---|---|
-| `plans` | Formules CV : Essentiel (1 000 FCFA, 3 CV / 30 jours), Illimité (5 000 FCFA) ; formule `accompagnement` (1 500 FCFA / 30 jours, catégorie `accompagnement`) |
+| `plans` | Formules CV : Essentiel (1 000 FCFA, pack de 3 CV, `duree_jours` vide = sans limite de durée), Illimité (5 000 FCFA / 30 jours) ; formule `accompagnement` (1 500 FCFA / 30 jours, catégorie `accompagnement`) |
 | `profiles` | Un profil par compte : nom, téléphone (+242…), version des conditions acceptée |
 | `consents` | Historique des acceptations des conditions |
 | `cvs` | Les CV (contenu complet en JSON, même format que le site) |
 | `letters` | Les lettres de motivation, liées à un CV ou sans CV |
 | `drafts` | Le questionnaire en cours de chaque utilisateur |
 | `payments` | Paiements Mobile Money (MTN, Airtel) via OpenPay, conservés 10 ans |
-| `subscriptions` | Abonnements de 30 jours et nombre de CV utilisés |
+| `subscriptions` | Abonnements et packs, avec le nombre de CV utilisés ; `ends_at` vide pour un pack, terminé quand ses CV sont utilisés |
 
 Fonctions appelables par le site (`supabase.rpc(...)`) :
 
 - `accept_terms(version)` : enregistre l'acceptation des conditions
 - `my_subscription()` : formule CV active et demandes restantes
-- `my_subscriptions()` : toutes les formules actives (CV et accompagnement)
+- `my_subscriptions()` : toutes les formules actives (CV et accompagnement), plus le dernier pack terminé (`actif = false`)
 - `use_cv_credit()` : décompte une demande avant de générer un CV (refuse s'il n'en reste plus)
 - `can_write_letters()` : vrai si la formule inclut les lettres
 - `request_payment(formule, opérateur, numéro)` : crée un paiement en attente ; le montant vient de la base, pas du navigateur ; 3 paiements en attente au plus, annulés après 30 minutes
