@@ -403,7 +403,8 @@ body.needc .legal{padding-bottom:140px}
 .cv .sec{display:flex;flex-direction:column;gap:var(--g)}
 .cv .eh{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
 .cv .et b{display:block;font-weight:700;font-size:1.04em;color:#14202a}
-.cv .so{display:block;color:#56646d;font-size:.93em}
+.cv .so{display:block;color:#56646d;font-size:.93em;overflow-wrap:anywhere}
+.cv a{color:inherit;text-decoration:none}
 .cv .dt{flex:none;font-size:.9em;color:#56646d;white-space:nowrap}
 .cv .ph{background-size:cover;background-position:center;background-color:#e6e9ec}
 .cv .pr{white-space:pre-line}
@@ -444,7 +445,7 @@ body.needc .legal{padding-bottom:140px}
 .t-epu .ph{width:84px;height:84px;border-radius:50%;flex:none}
 .t-epu h1{font-size:40px;font-weight:300;line-height:1.05;letter-spacing:-.015em;color:#14191d}
 .t-epu .role{font-size:15px;font-weight:600;color:var(--a);margin-top:8px}
-.t-epu .cl{text-align:right;font-size:12.5px;color:#4a555c;line-height:1.65}
+.t-epu .cl{text-align:right;font-size:12.5px;color:#4a555c;line-height:1.65;overflow-wrap:anywhere}
 .t-epu .row{display:grid;grid-template-columns:140px minmax(0,1fr);gap:22px}
 .t-epu .row h3{font-size:13px;font-weight:600;color:var(--a);padding-top:2px}
 .t-epu .sec+.sec{border-top:1px solid #eef0f2;padding-top:calc(var(--g) + 4px)}
@@ -760,12 +761,12 @@ async function cloudOut(){
  if(a)delete D.accounts[a.tel];CU=null;SY={};D.session=null;localSave();
 }
 
-const blankCV=()=>({v:1,type:'',tpl:'mod',acc:ACC[0][0],cmp:false,order:['exp','form'],nom:'',titre:'',email:'',tel:'',ville:'',lien:'',photo:'',profil:'',exp:[],form:[],comp:'',langues:[],certifs:'',interets:''});
-const MK={exp:()=>({poste:'',org:'',lieu:'',debut:'',fin:'',desc:''}),form:()=>({diplome:'',ecole:'',lieu:'',debut:'',fin:'',desc:''}),langues:()=>({nom:'',niv:'inter'})};
+const blankCV=()=>({v:1,type:'',tpl:'mod',acc:ACC[0][0],cmp:false,order:['exp','form'],nom:'',titre:'',email:'',tel:'',ville:'',lien:'',linkedin:'',github:'',photo:'',profil:'',exp:[],form:[],comp:'',langues:[],certifs:'',interets:'',proj:[]});
+const MK={exp:()=>({poste:'',org:'',lieu:'',debut:'',fin:'',desc:''}),form:()=>({diplome:'',ecole:'',lieu:'',debut:'',fin:'',desc:''}),langues:()=>({nom:'',niv:'inter'}),proj:()=>({nom:'',lien:'',desc:''})};
 function cleanCV(o){
  const b=blankCV();if(!o||typeof o!=='object')return b;
  const str=v=>typeof v==='string'?v.slice(0,6000):'';
- for(const k of ['nom','titre','email','tel','ville','lien','profil','comp','certifs','interets'])b[k]=str(o[k]);
+ for(const k of ['nom','titre','email','tel','ville','lien','linkedin','github','profil','comp','certifs','interets'])b[k]=str(o[k]);
  b.type=PROF[o.type]?o.type:'';
  b.tpl=TPL.some(t=>t[0]===o.tpl)?o.tpl:'mod';
  b.acc=ACC.some(a=>a[0]===o.acc)?o.acc:ACC[0][0];
@@ -775,7 +776,8 @@ function cleanCV(o){
  b.order=Array.isArray(o.order)&&o.order[0]==='form'?['form','exp']:['exp','form'];
  b.photo=typeof o.photo==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(o.photo)?o.photo:'';
  const arr=(a,mk)=>Array.isArray(a)?a.slice(0,30).map(x=>{const n=mk();for(const k in n)n[k]=str(x&&x[k]);return n}):[];
- b.exp=arr(o.exp,MK.exp);b.form=arr(o.form,MK.form);
+ b.exp=arr(o.exp,MK.exp);b.form=arr(o.form,MK.form);b.proj=arr(o.proj,MK.proj);
+ if(!b.linkedin&&/linkedin\.com/i.test(b.lien)){b.linkedin=b.lien;b.lien=''}else if(!b.github&&/github\.com/i.test(b.lien)){b.github=b.lien;b.lien=''}
  b.langues=Array.isArray(o.langues)?o.langues.slice(0,20).map(x=>({nom:str(x&&x.nom),niv:LV.some(l=>l[0]===(x&&x.niv))?x.niv:'inter'})):[];
  return b;
 }
@@ -842,7 +844,11 @@ const lvl=k=>LV.find(l=>l[0]===k)||LV[3];
 const ne=o=>Object.values(o).some(v=>String(v).trim());
 const body=s=>{const L=lines(s);if(!L.length)return '';return L.length===1?`<p class="ds">${esc(L[0])}</p>`:`<ul class="ds">${L.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`};
 const entry=(t,sub,when,desc)=>`<div class="en"><div class="eh"><div class="et">${t.trim()?`<b>${esc(t)}</b>`:''}${sub?`<span class="so">${esc(sub)}</span>`:''}</div>${when?`<span class="dt">${esc(when)}</span>`:''}</div>${body(desc)}</div>`;
-const contacts=d=>[['Téléphone',d.tel],['E-mail',d.email],['Adresse',d.ville],['Lien',d.lien]].filter(c=>c[1].trim());
+const shortUrl=u=>String(u||'').trim().replace(/^https?:\/\//i,'').replace(/^www\./i,'').replace(/[?#].*$/,'').replace(/\/+$/,'');
+const hrefOf=u=>{const v=shortUrl(u);return /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v)?'https://'+v:''};
+const profUrl=(v,base)=>{v=shortUrl(v).replace(/^@/,'');return v&&!/[./]/.test(v)?base+v:v};
+const contacts=d=>[['Téléphone',d.tel.trim()],['E-mail',d.email.trim()],['Adresse',d.ville.trim()],['LinkedIn',profUrl(d.linkedin,'linkedin.com/in/'),1],['GitHub',profUrl(d.github,'github.com/'),1],['Lien',shortUrl(d.lien),1]].filter(c=>c[1]).map(c=>c[2]?[c[0],c[1],hrefOf(c[1])]:[c[0],c[1]]);
+const cval=c=>c[2]?`<a href="${esc(c[2])}" target="_blank" rel="noopener">${esc(c[1])}</a>`:esc(c[1]);
 const photo=d=>d.photo?`<div class="ph" style="background-image:url('${d.photo}')"></div>`:'';
 const head=d=>`<h1>${esc(d.nom.trim())||'Votre nom'}</h1>${d.titre.trim()?`<p class="role">${esc(d.titre)}</p>`:''}`;
 const langs=d=>d.langues.filter(l=>l.nom.trim());
@@ -850,6 +856,7 @@ const parts=d=>({
  profil:d.profil.trim()?[`<p class="pr">${esc(d.profil.trim())}</p>`]:[],
  exp:d.exp.filter(ne).map(e=>entry(e.poste,[e.org,e.lieu].map(s=>s.trim()).filter(Boolean).join(', '),span2(e.debut.trim(),e.fin.trim()),e.desc)),
  form:d.form.filter(ne).map(e=>entry(e.diplome,[e.ecole,e.lieu].map(s=>s.trim()).filter(Boolean).join(', '),span2(e.debut.trim(),e.fin.trim()),e.desc)),
+ proj:d.proj.filter(ne).map(e=>{const u=shortUrl(e.lien),h=hrefOf(u);return `<div class="en"><div class="eh"><div class="et">${e.nom.trim()?`<b>${esc(e.nom.trim())}</b>`:''}${u?`<span class="so">${h?`<a href="${esc(h)}" target="_blank" rel="noopener">${esc(u)}</a>`:esc(u)}</span>`:''}</div></div>${body(e.desc)}</div>`}),
  cert:lines(d.certifs).length?[`<ul class="ds">${lines(d.certifs).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`]:[]});
 const secA=(t,a)=>a.length?`<section class="sec"><div class="pb"><h3>${t}</h3>${a[0]}</div>${a.slice(1).map(x=>`<div class="pb">${x}</div>`).join('')}</section>`:'';
 const secB=(t,a)=>a.length?`<section class="sec">${a.map((x,i)=>`<div class="pb row">${i?'<span></span>':`<h3>${t}</h3>`}<div>${x}</div></div>`).join('')}</section>`:'';
@@ -857,11 +864,11 @@ const mainS=(d,p,sec)=>d.order.map(k=>k==='form'?sec('Formation',p.form):sec(d.t
 const T={
  mod(d){const p=parts(d),c=contacts(d),sk=items(d.comp),lg=langs(d),it=d.interets.trim();
   const blk=(t,h)=>`<div class="pb"><h3>${t}</h3>${h}</div>`;
-  return `<aside>${d.photo?`<div class="pb">${photo(d)}</div>`:''}${c.length?blk('Contact',c.map(([k,v])=>`<p class="ct"><span>${k}</span>${esc(v)}</p>`).join('')):''}${sk.length?blk('Compétences',`<ul class="chips">${sk.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`):''}${lg.length?blk('Langues',lg.map(l=>{const v=lvl(l.niv);return `<div class="lg"><p><b>${esc(l.nom)}</b><span>${v[1]}</span></p><div class="lv">${[1,2,3,4,5].map(n=>`<i class="${n<=v[2]?'on':''}"></i>`).join('')}</div></div>`}).join('')):''}${it?blk("Centres d'intérêt",`<p>${esc(it)}</p>`):''}</aside><div class="mn"><div class="pb">${head(d)}</div>${secA('Profil',p.profil)}${mainS(d,p,secA)}${secA('Certifications',p.cert)}</div>`},
- cla(d){const p=parts(d),c=contacts(d).map(x=>x[1].trim()),sk=items(d.comp),lg=langs(d),it=d.interets.trim();
-  return `<div class="pb hd${d.photo?' wp':''}">${photo(d)}<div>${head(d)}${c.length?`<p class="cl">${c.map(esc).join('<i>|</i>')}</p>`:''}</div></div>${secA('Profil',p.profil)}${mainS(d,p,secA)}${secA('Compétences',sk.length?[`<p>${sk.map(esc).join(', ')}</p>`]:[])}${secA('Langues',lg.length?[`<ul class="ds two">${lg.map(l=>`<li><b>${esc(l.nom)}</b> : ${lc(lvl(l.niv)[1])}</li>`).join('')}</ul>`]:[])}${secA('Certifications',p.cert)}${secA("Centres d'intérêt",it?[`<p>${esc(it)}</p>`]:[])}`},
- epu(d){const p=parts(d),c=contacts(d).map(x=>x[1].trim()),sk=items(d.comp),lg=langs(d),it=d.interets.trim();
-  return `<div class="pb hd"><div class="nm">${photo(d)}<div>${head(d)}</div></div>${c.length?`<div class="cl">${c.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}</div>${secB('Profil',p.profil)}${mainS(d,p,secB)}${secB('Compétences',sk.length?[`<p>${sk.map(esc).join(', ')}</p>`]:[])}${secB('Langues',lg.length?[lg.map(l=>`<p><b>${esc(l.nom)}</b> : ${lc(lvl(l.niv)[1])}</p>`).join('')]:[])}${secB('Certifications',p.cert)}${secB("Centres d'intérêt",it?[`<p>${esc(it)}</p>`]:[])}`}
+  return `<aside>${d.photo?`<div class="pb">${photo(d)}</div>`:''}${c.length?blk('Contact',c.map(x=>`<p class="ct"><span>${x[0]}</span>${cval(x)}</p>`).join('')):''}${sk.length?blk('Compétences',`<ul class="chips">${sk.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`):''}${lg.length?blk('Langues',lg.map(l=>{const v=lvl(l.niv);return `<div class="lg"><p><b>${esc(l.nom)}</b><span>${v[1]}</span></p><div class="lv">${[1,2,3,4,5].map(n=>`<i class="${n<=v[2]?'on':''}"></i>`).join('')}</div></div>`}).join('')):''}${it?blk("Centres d'intérêt",`<p>${esc(it)}</p>`):''}</aside><div class="mn"><div class="pb">${head(d)}</div>${secA('Profil',p.profil)}${mainS(d,p,secA)}${secA('Projets réalisés',p.proj)}${secA('Certifications',p.cert)}</div>`},
+ cla(d){const p=parts(d),c=contacts(d),sk=items(d.comp),lg=langs(d),it=d.interets.trim();
+  return `<div class="pb hd${d.photo?' wp':''}">${photo(d)}<div>${head(d)}${c.length?`<p class="cl">${c.map(cval).join('<i>|</i>')}</p>`:''}</div></div>${secA('Profil',p.profil)}${mainS(d,p,secA)}${secA('Projets réalisés',p.proj)}${secA('Compétences',sk.length?[`<p>${sk.map(esc).join(', ')}</p>`]:[])}${secA('Langues',lg.length?[`<ul class="ds two">${lg.map(l=>`<li><b>${esc(l.nom)}</b> : ${lc(lvl(l.niv)[1])}</li>`).join('')}</ul>`]:[])}${secA('Certifications',p.cert)}${secA("Centres d'intérêt",it?[`<p>${esc(it)}</p>`]:[])}`},
+ epu(d){const p=parts(d),c=contacts(d),sk=items(d.comp),lg=langs(d),it=d.interets.trim();
+  return `<div class="pb hd"><div class="nm">${photo(d)}<div>${head(d)}</div></div>${c.length?`<div class="cl">${c.map(x=>`<p>${cval(x)}</p>`).join('')}</div>`:''}</div>${secB('Profil',p.profil)}${mainS(d,p,secB)}${secB('Projets réalisés',p.proj)}${secB('Compétences',sk.length?[`<p>${sk.map(esc).join(', ')}</p>`]:[])}${secB('Langues',lg.length?[lg.map(l=>`<p><b>${esc(l.nom)}</b> : ${lc(lvl(l.niv)[1])}</p>`).join('')]:[])}${secB('Certifications',p.cert)}${secB("Centres d'intérêt",it?[`<p>${esc(it)}</p>`]:[])}`}
 };
 function paintCV(el,d){el.className=`cv t-${d.tpl}${d.cmp?' cmp':''}`;el.style.setProperty('--a',d.acc);el.innerHTML=T[d.tpl](d)}
 function topOf(el,root){let t=0;while(el&&el!==root){t+=el.offsetTop;el=el.offsetParent}return t}
@@ -1357,12 +1364,12 @@ function vCV(){
  $$('.tabs button',ed).forEach(b=>b.addEventListener('click',()=>{ed.dataset.tab=b.dataset.t;$$('.tabs button',ed).forEach(x=>x.setAttribute('aria-selected',x===b));fitEd()}));
  const form=$('#form');
  form.addEventListener('input',e=>{const p=e.target.dataset.p;if(!p)return;setP(p,e.target.value);
-  const m=p.match(/^(exp|form|langues)\.(\d+)\.(poste|diplome|nom)$/);if(m){const h=$(`#h-${m[1]}-${m[2]}`);if(h)h.textContent=e.target.value||NEWL[m[1]]}
+  const m=p.match(/^(exp|form|langues|proj)\.(\d+)\.(poste|diplome|nom)$/);if(m){const h=$(`#h-${m[1]}-${m[2]}`);if(h)h.textContent=e.target.value||NEWL[m[1]]}
   if(p==='nom'||p==='titre')setTitle();changed()});
  form.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const {a:act,k}=b.dataset,i=+b.dataset.i;
-  if(act==='add'){S[k].push(MK[k]());renderForm();changed();$$(`details[data-s="${k==='langues'?'lang':k}"] .item`).at(-1)?.classList.add('new');const f={exp:'poste',form:'diplome',langues:'nom'}[k];$(`#f-${k}-${S[k].length-1}-${f}`)?.focus()}
+  if(act==='add'){S[k].push(MK[k]());renderForm();changed();$$(`details[data-s="${k==='langues'?'lang':k}"] .item`).at(-1)?.classList.add('new');const f={exp:'poste',form:'diplome',langues:'nom',proj:'nom'}[k];$(`#f-${k}-${S[k].length-1}-${f}`)?.focus()}
   else if(act==='up'||act==='down'){const j=act==='up'?i-1:i+1;if(j<0||j>=S[k].length)return;[S[k][i],S[k][j]]=[S[k][j],S[k][i]];renderForm();changed();$(`button[data-a="${act}"][data-k="${k}"][data-i="${j}"]`)?.focus()}
-  else if(act==='del'){const snap=JSON.stringify(S);S[k].splice(i,1);renderForm();changed();toast({exp:'Expérience supprimée.',form:'Formation supprimée.',langues:'Langue supprimée.'}[k],()=>restore(snap))}
+  else if(act==='del'){const snap=JSON.stringify(S);S[k].splice(i,1);renderForm();changed();toast({exp:'Expérience supprimée.',form:'Formation supprimée.',langues:'Langue supprimée.',proj:'Projet supprimé.'}[k],()=>restore(snap))}
   else if(act==='photo'){phTarget='cv';$('#ph-in').click()}
   else if(act==='nophoto'){const snap=JSON.stringify(S);S.photo='';renderForm();changed();toast('Photo retirée.',()=>restore(snap))}
  });
@@ -1373,7 +1380,7 @@ function vCV(){
  $('#copy').addEventListener('click',copyText);
  $('#to-letter').addEventListener('click',()=>openLetter(rec.id,false));
 }
-const NEWL={exp:'Nouvelle expérience',form:'Nouvelle formation',langues:'Nouvelle langue'};
+const NEWL={exp:'Nouvelle expérience',form:'Nouvelle formation',langues:'Nouvelle langue',proj:'Nouveau projet'};
 function setTitle(){const t=$('#edt');if(t)t.textContent=`CV de ${S.nom.trim()||'sans nom'}${S.titre.trim()?', '+S.titre.trim():''}`}
 function restore(snap){rec.data=cleanCV(JSON.parse(snap));S=rec.data;renderForm();changed()}
 function renderForm(){
@@ -1385,14 +1392,17 @@ function renderForm(){
  const exps=S.exp.map((e,i)=>it('exp',i,e.poste||NEWL.exp,fld(`exp.${i}.poste`,'Poste','text','full')+fld(`exp.${i}.org`,'Entreprise')+fld(`exp.${i}.lieu`,'Ville')+fld(`exp.${i}.debut`,'Début')+fld(`exp.${i}.fin`,'Fin')+fld(`exp.${i}.desc`,'Missions','area','full','Une ligne par mission. Chiffrez quand vous pouvez.'),S.exp.length)).join('');
  const forms=S.form.map((e,i)=>it('form',i,e.diplome||NEWL.form,fld(`form.${i}.diplome`,'Diplôme','text','full')+fld(`form.${i}.ecole`,'Établissement')+fld(`form.${i}.lieu`,'Ville')+fld(`form.${i}.debut`,'Début')+fld(`form.${i}.fin`,'Fin')+fld(`form.${i}.desc`,'Détails','area','full'),S.form.length)).join('');
  const lgs=S.langues.map((l,i)=>it('langues',i,l.nom||NEWL.langues,fld(`langues.${i}.nom`,'Langue')+`<div class="f"><label for="f-langues-${i}-niv">Niveau</label><select id="f-langues-${i}-niv" data-p="langues.${i}.niv">${LV.map(v=>`<option value="${v[0]}"${l.niv===v[0]?' selected':''}>${v[1]}</option>`).join('')}</select></div>`,S.langues.length)).join('');
- box.innerHTML=sec('id','Identité',`<div class="g">${fld('nom','Prénom et nom','text','full')}${fld('titre','Poste visé','text','full')}${fld('tel','Téléphone','tel')}${fld('email','E-mail','email')}${fld('ville','Ville, pays')}${fld('lien','Lien (LinkedIn, portfolio)')}<div class="f full"><span class="lb">Photo (facultative)</span><div class="phrow">${S.photo?`<div class="thumb" style="background-image:url('${S.photo}')"></div>`:''}<button type="button" class="b" data-a="photo">${S.photo?'Changer la photo':'Ajouter une photo'}</button>${S.photo?'<button type="button" class="b t" data-a="nophoto">Retirer</button>':''}</div></div></div>`)
+ const projs=S.proj.map((e,i)=>it('proj',i,e.nom||NEWL.proj,fld(`proj.${i}.nom`,'Nom du projet','text','full')+fld(`proj.${i}.lien`,'Lien du projet (facultatif)','text','full','GitHub, site en ligne, vidéo de démonstration…')+fld(`proj.${i}.desc`,'Ce que vous avez réalisé','area','full','Une ligne par point : le but du projet, les outils utilisés, le résultat.'),S.proj.length)).join('');
+ box.innerHTML=sec('id','Identité',`<div class="g">${fld('nom','Prénom et nom','text','full')}${fld('titre','Poste visé','text','full')}${fld('tel','Téléphone','tel')}${fld('email','E-mail','email')}${fld('ville','Ville, pays')}${fld('lien','Autre lien (portfolio, site)')}<div class="f full"><span class="lb">Photo (facultative)</span><div class="phrow">${S.photo?`<div class="thumb" style="background-image:url('${S.photo}')"></div>`:''}<button type="button" class="b" data-a="photo">${S.photo?'Changer la photo':'Ajouter une photo'}</button>${S.photo?'<button type="button" class="b t" data-a="nophoto">Retirer</button>':''}</div></div></div>`)
   +sec('profil','Profil',fld('profil','Présentation','area','full tall','Trois ou quatre phrases : qui vous êtes et ce que vous cherchez.'))
   +sec('exp','Expériences',exps+'<button type="button" class="add" data-a="add" data-k="exp">Ajouter une expérience</button>',S.exp.length)
   +sec('form','Formation',forms+'<button type="button" class="add" data-a="add" data-k="form">Ajouter une formation</button>',S.form.length)
   +sec('comp','Compétences',fld('comp','Vos compétences','area','full','Séparez-les par des virgules.'))
   +sec('lang','Langues',lgs+'<button type="button" class="add" data-a="add" data-k="langues">Ajouter une langue</button>',S.langues.length)
   +sec('cert','Certifications',fld('certifs','Certifications et formations courtes','area','full','Une par ligne.'))
-  +sec('int',"Centres d'intérêt",fld('interets',"Vos centres d'intérêt",'area','full'));
+  +sec('int',"Centres d'intérêt",fld('interets',"Vos centres d'intérêt",'area','full'))
+  +sec('proj','Projets réalisés','<p class="hint">Projets d\'école, de stage ou personnels : ils montrent ce que vous savez faire.</p>'+projs+'<button type="button" class="add" data-a="add" data-k="proj">Ajouter un projet</button>',S.proj.length)
+  +sec('liens','GitHub et LinkedIn',`<div class="g">${fld('linkedin','Profil LinkedIn','text','full','Par exemple linkedin.com/in/votre-nom')}${fld('github','Profil GitHub','text','full','Par exemple github.com/votre-pseudo')}</div>`);
  pane.scrollTop=st;
 }
 let rq=0,pt;
@@ -1727,6 +1737,7 @@ function plainOf(d){
  const E=d.exp.filter(ne).map(e=>ent(e.poste,[e.org,e.lieu].map(s=>s.trim()).filter(Boolean).join(', '),span2(e.debut.trim(),e.fin.trim()),e.desc));
  const F=d.form.filter(ne).map(e=>ent(e.diplome,[e.ecole,e.lieu].map(s=>s.trim()).filter(Boolean).join(', '),span2(e.debut.trim(),e.fin.trim()),e.desc));
  for(const k of d.order)k==='exp'?add('Expérience professionnelle',E):add('Formation',F);
+ add('Projets réalisés',d.proj.filter(ne).map(e=>ent(e.nom,shortUrl(e.lien),'',e.desc)));
  add('Compétences',items(d.comp).length?[items(d.comp).join(', ')]:[]);
  add('Langues',langs(d).map(l=>`${l.nom.trim()} : ${lc(lvl(l.niv)[1])}`));
  add('Certifications',lines(d.certifs));
