@@ -11,6 +11,7 @@ L'utilisateur choisit son métier, répond à quatre étapes de questions (ident
 - Questionnaire en 4 étapes, 11 profils de métier, photo, compétences proposées selon le diplôme
 - Rédaction du CV selon le profil : ordre des rubriques, résumé, missions, compétences, modèle et couleur
 - Éditeur avec 3 modèles (Moderne, Classique, Épuré), 6 couleurs, aperçu A4 sur plusieurs pages
+- Rubriques Projets réalisés (nom, lien, description) et GitHub / LinkedIn dans l'éditeur ; les liens sont cliquables dans le PDF
 - Lettre de motivation rédigée à partir du CV (formule Illimité)
 - Export PDF et copie du texte
 - Analyse de CV gratuite : l'utilisateur dépose son CV (PDF, Word .docx ou texte collé) ou choisit un de ses CV Sala CV, et reçoit une note sur 10, ses points forts, ses défauts, les améliorations prioritaires et un bilan par rubrique
