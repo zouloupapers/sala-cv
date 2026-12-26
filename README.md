@@ -7,7 +7,7 @@ L'utilisateur choisit son métier, répond à quatre étapes de questions (ident
 ## Fonctionnalités
 
 - Acceptation des conditions d'utilisation et de la politique de confidentialité à la première visite
-- Compte par numéro de téléphone et mot de passe
+- Compte en ligne par numéro de téléphone et mot de passe : l'utilisateur retrouve ses CV sur n'importe quel téléphone
 - Questionnaire en 4 étapes, 11 profils de métier, photo, compétences proposées selon le diplôme
 - Rédaction du CV selon le profil : ordre des rubriques, résumé, missions, compétences, modèle et couleur
 - Éditeur avec 3 modèles (Moderne, Classique, Épuré), 6 couleurs, aperçu A4 sur plusieurs pages
@@ -15,13 +15,17 @@ L'utilisateur choisit son métier, répond à quatre étapes de questions (ident
 - Export PDF et copie du texte
 - Analyse de CV gratuite : l'utilisateur dépose son CV (PDF, Word .docx ou texte collé) ou choisit un de ses CV Sala CV, et reçoit une note sur 10, ses points forts, ses défauts, les améliorations prioritaires et un bilan par rubrique
 - Abonnements en FCFA : Essentiel 1 000 FCFA (3 CV / 30 jours), Illimité 5 000 FCFA (CV et lettres illimités)
+- Accompagnement emploi et stage : 1 500 FCFA / 30 jours (où postuler, compétences à mettre en avant, dossier relu, préparation à l'entretien, suivi WhatsApp, conférence de janvier 2027). Se cumule avec une formule CV ; un nouveau paiement prolonge la période en cours
+- Paiement MTN MoMo et Airtel Money par OpenPay, confirmé côté serveur
 - Pages Conditions d'utilisation, Politique de confidentialité et Politique cookies
 - Animations, désactivées automatiquement si l'appareil demande moins d'animations
 
-## État actuel : prototype
+## État actuel
 
-- Les comptes, CV et lettres sont enregistrés dans le navigateur (localStorage), pas sur un serveur.
-- Le paiement MTN MoMo / Airtel Money est simulé : aucun argent n'est débité.
+- Les comptes, CV, lettres, brouillons et abonnements sont enregistrés dans Supabase. Le navigateur garde une copie pour un affichage rapide ; chaque modification est envoyée au serveur moins d'une seconde après.
+- La photo est réduite dans le navigateur et enregistrée dans le CV.
+- Le paiement passe par les fonctions serveur `paiement` et `openpay-callback`. Tant que la clé OpenPay n'est pas ajoutée, le site affiche « Le paiement Mobile Money en ligne ouvre très bientôt » avec un lien WhatsApp vers Esika Net, et aucun argent n'est débité.
+- Ouvert dans l'aperçu Claude ou avec `?demo` dans l'adresse, le site reste en version de démonstration (tout dans le navigateur, paiement simulé).
 - La rédaction se fait avec des modèles par métier, sans IA en ligne dans cette version.
 - L'analyse de CV se fait dans le navigateur avec des règles (rubriques, coordonnées, dates, chiffres, longueur, informations personnelles à retirer). Les CV scannés (images) ne peuvent pas être analysés sans IA : l'utilisateur colle alors le texte.
 
@@ -35,11 +39,11 @@ Projet Supabase **sala-cv** (région Paris, eu-west-3), adresse de l'API : `http
 
 | Table | Contenu |
 |---|---|
-| `plans` | Formules : Essentiel (1 000 FCFA, 3 CV / 30 jours) et Illimité (5 000 FCFA, CV et lettres illimités) |
+| `plans` | Formules CV : Essentiel (1 000 FCFA, 3 CV / 30 jours), Illimité (5 000 FCFA) ; formule `accompagnement` (1 500 FCFA / 30 jours, catégorie `accompagnement`) |
 | `profiles` | Un profil par compte : nom, téléphone (+242…), version des conditions acceptée |
 | `consents` | Historique des acceptations des conditions |
 | `cvs` | Les CV (contenu complet en JSON, même format que le site) |
-| `letters` | Les lettres de motivation, liées à un CV |
+| `letters` | Les lettres de motivation, liées à un CV ou sans CV |
 | `drafts` | Le questionnaire en cours de chaque utilisateur |
 | `payments` | Paiements Mobile Money (MTN, Airtel) via OpenPay, conservés 10 ans |
 | `subscriptions` | Abonnements de 30 jours et nombre de CV utilisés |
@@ -47,22 +51,42 @@ Projet Supabase **sala-cv** (région Paris, eu-west-3), adresse de l'API : `http
 Fonctions appelables par le site (`supabase.rpc(...)`) :
 
 - `accept_terms(version)` : enregistre l'acceptation des conditions
-- `my_subscription()` : formule active et demandes restantes
+- `my_subscription()` : formule CV active et demandes restantes
+- `my_subscriptions()` : toutes les formules actives (CV et accompagnement)
 - `use_cv_credit()` : décompte une demande avant de générer un CV (refuse s'il n'en reste plus)
 - `can_write_letters()` : vrai si la formule inclut les lettres
-- `request_payment(formule, opérateur, numéro)` : crée un paiement en attente ; le montant vient de la base, pas du navigateur
-- `confirm_payment(id_paiement)` : réservée au serveur (clé service_role), active l'abonnement quand OpenPay confirme
+- `request_payment(formule, opérateur, numéro)` : crée un paiement en attente ; le montant vient de la base, pas du navigateur ; 3 paiements en attente au plus, annulés après 30 minutes
+- `confirm_payment(id_paiement)` et `fail_payment(...)` : réservées au serveur (clé service_role) ; la confirmation active l'abonnement, ou prolonge l'accompagnement en cours
 
-Sécurité : RLS activée sur toutes les tables. Chacun ne voit que ses données ; personne ne peut s'ajouter un abonnement ou des crédits depuis le navigateur ; les lettres ne peuvent être créées qu'avec la formule Illimité. Les photos vont dans le stockage privé `photos`, un dossier par utilisateur (`<id_utilisateur>/photo.jpg`, 500 Ko max).
+Sécurité : RLS activée sur toutes les tables. Chacun ne voit que ses données ; personne ne peut s'ajouter un abonnement ou des crédits depuis le navigateur ; les lettres ne peuvent être créées qu'avec la formule Illimité. Un stockage privé `photos` (un dossier par utilisateur, 500 Ko max) est prêt si l'on veut plus tard sortir les photos des CV.
 
-Connexion : par numéro de téléphone et mot de passe, sans SMS. Le site crée le compte Supabase Auth avec une adresse technique dérivée du numéro (`242XXXXXXXXX@telephone.salacv.app`) et envoie `nom` et `telephone` dans les métadonnées ; le profil se crée automatiquement. Dans Supabase, la confirmation d'adresse e-mail doit être désactivée (Authentication > Sign In / Providers > Email > Confirm email). Comme il n'y a pas de vraie adresse e-mail, un mot de passe oublié se réinitialise par le support (WhatsApp).
+Connexion : par numéro de téléphone et mot de passe, sans SMS. L'inscription passe par la fonction serveur `compte`, qui crée le compte Supabase Auth avec une adresse technique dérivée du numéro (`242XXXXXXXXX@telephone.salacv.app`), déjà confirmée : aucun e-mail n'est envoyé et le réglage « Confirm email » n'a pas besoin d'être changé. Le profil se crée automatiquement. Comme il n'y a pas de vraie adresse e-mail, un mot de passe oublié se réinitialise par le support (WhatsApp) dans Authentication > Users.
 
-Tant qu'OpenPay n'est pas branché, un paiement de test se valide à la main dans l'éditeur SQL : `select public.confirm_payment('<id du paiement>');`
+Le projet gratuit de Supabase se met en pause après environ une semaine sans visite. Il faut alors le relancer depuis le tableau de bord (Restore project), ou passer à l'offre payante quand le site a des clients.
+
+## Fonctions serveur (Supabase Edge Functions)
+
+Le code est dans `supabase/functions/`. Les trois fonctions sont déployées.
+
+| Fonction | Rôle |
+|---|---|
+| `compte` | Crée un compte (nom, téléphone, mot de passe) ; refuse un numéro déjà inscrit |
+| `paiement` | `start` : crée le paiement en base puis demande le paiement à OpenPay ; `status` : donne l'état du paiement et revérifie chez OpenPay s'il est encore en attente |
+| `openpay-callback` | Reçoit l'avis de paiement d'OpenPay, revérifie toujours l'état auprès d'OpenPay avec la clé secrète, puis active l'abonnement. Un montant différent du prix reste en attente pour vérification |
+
+## Brancher OpenPay
+
+1. Créer le compte marchand sur openpay.cg et récupérer la clé API.
+2. Dans Supabase : Edge Functions > Secrets, ajouter `OPENPAY_API_KEY` avec cette clé. Facultatif : dans OpenPay, onglet Callback, activer la signature et copier le secret dans `OPENPAY_SIGNING_SECRET`.
+3. Dans OpenPay, renseigner l'URL de callback : `https://oeijyozxayffcjzguhgt.supabase.co/functions/v1/openpay-callback`
+4. Faire un vrai paiement de 1 000 FCFA avec son propre compte et vérifier dans la table `payments` que le statut passe à `paid`.
+
+Les clés ne vont jamais dans `index.html` : elles restent dans les secrets Supabase. Un paiement peut aussi se valider à la main dans l'éditeur SQL : `select public.confirm_payment('<id du paiement>');`
 
 ## Prochaines étapes
 
-- Brancher le site sur la base Supabase (comptes, CV, abonnements)
-- Paiement Mobile Money réel (OpenPay)
+- Ajouter la clé OpenPay et faire le premier vrai paiement
+- Mettre le site en ligne (GitHub Pages ou un nom de domaine)
 - Rédaction par IA via une API côté serveur
 - Compléter le RCCM et l'adresse du siège dans les conditions d'utilisation, et faire relire les pages légales par un juriste
 

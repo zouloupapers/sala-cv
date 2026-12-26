@@ -105,6 +105,17 @@ main{flex:1;display:flex;flex-direction:column}
 .plan .qt{font-weight:700;color:var(--blue)}
 .plan ul{margin:0;padding-left:18px;color:var(--mute);font-size:15px;flex:1}
 .plan .tag{align-self:flex-start;font-size:13px;font-weight:700;background:var(--tang);color:#0e1433;border-radius:6px;padding:2px 8px}
+.accp{margin-top:20px;max-width:760px;border:1.5px solid var(--line);border-radius:16px;padding:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 28px;background:var(--soft)}
+.accp.cur{border-color:var(--blue)}
+.accp h3{font-size:20px}
+.accp .pr{font-size:36px;font-weight:800;font-stretch:115%;line-height:1;margin:12px 0 10px}
+.accp .pr small{font-size:15px;font-weight:600;color:var(--mute);font-stretch:100%}
+.accp .acc-d{color:var(--mute);font-size:15px}
+.accp ul{margin:0;padding-left:18px;color:var(--mute);font-size:15px;display:flex;flex-direction:column;gap:6px}
+.accp .acc-f{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
+.accp .tag{display:inline-block;margin-bottom:10px;font-size:13px;font-weight:700;background:var(--tang);color:#0e1433;border-radius:6px;padding:2px 8px}
+.acch{margin-top:40px;font-size:24px}
+@media (max-width:640px){.accp{grid-template-columns:minmax(0,1fr)}}
 footer{background:light-dark(#0e1433,#050a26);color:#eef0fa;padding:28px 0;font-size:14px}
 .thm{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;flex:none;transition:background-color .2s,border-color .2s}
 .thm:hover{background:var(--soft)}
@@ -532,6 +543,7 @@ body.needc .legal{padding-bottom:140px}
 <div class="cbar" id="cbar" hidden role="region" aria-label="Acceptation des conditions"><p>Pour utiliser Sala CV, acceptez les <a href="#conditions">conditions d'utilisation</a> et la <a href="#confidentialite">politique de confidentialité</a>.</p><button type="button" class="b o" id="cbar-go">J'accepte</button></div>
 <dialog id="dlg" aria-labelledby="dlg-t"><div class="dh"><h2 id="dlg-t"></h2><button type="button" class="ic" id="dlg-x" aria-label="Fermer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><div id="dlg-b"></div></dialog>
 <div id="toast" role="status" aria-live="polite"><span></span><button type="button">Annuler</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
 <script>
 {
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -543,7 +555,7 @@ const day=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',
 const lc=s=>s&&!/^.[A-ZÀ-Ý]/.test(s)?s[0].toLowerCase()+s.slice(1):s;
 const cap1=s=>s?s[0].toUpperCase()+s.slice(1):s;
 const listFr=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const uid=()=>{try{if(crypto.randomUUID)return crypto.randomUUID()}catch(e){}return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)})};
 const ICON={
  up:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  down:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -637,14 +649,111 @@ const KEY='salacv-demo-v1';
 let D={accounts:{},session:null};
 try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&typeof o==='object'&&o.accounts&&typeof o.accounts==='object')D=o}}catch(e){}
 let storeOk=true;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D));storeOk=true}catch(e){storeOk=false}};
-const me=()=>(D.session&&D.accounts[D.session])||null;
+const localSave=()=>{try{localStorage.setItem(KEY,JSON.stringify(D));storeOk=true}catch(e){storeOk=false}};
+const save=()=>{localSave();syncSoon()};
+const me=()=>{const a=D.session&&D.accounts[D.session];return a&&(CLOUD?!!a.uid&&a.uid===CU:!a.uid)?a:null};
 const digits=s=>String(s||'').replace(/\D/g,'');
 const fmtTel=t=>{let d=digits(t);if(d.startsWith('242'))d=d.slice(3);return d.length===9?`+242 ${d.slice(0,2)} ${d.slice(2,5)} ${d.slice(5,7)} ${d.slice(7)}`:(t||'')};
 const telKey=t=>{let d=digits(t);if(d.startsWith('242')&&d.length>9)d=d.slice(3);return d};
 async function hashPw(tel,pw){const s=tel+':'+pw;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of s)h=(h*33^c.charCodeAt(0))>>>0;return 'd'+h.toString(16)}}
-function credits(a){const p=a&&a.plan;if(!p||p.until<Date.now())return 0;const P=PLANS.find(x=>x.id===p.id);if(!P)return 0;return P.cv===Infinity?Infinity:Math.max(0,P.cv-(p.used||0))}
+function credits(a){const p=a&&a.plan;if(!p||p.until<Date.now())return 0;if('rest' in p)return p.rest===null?Infinity:Math.max(0,p.rest);const P=PLANS.find(x=>x.id===p.id);if(!P)return 0;return P.cv===Infinity?Infinity:Math.max(0,P.cv-(p.used||0))}
 const credLabel=a=>{const c=credits(a);if(!a||!a.plan||a.plan.until<Date.now())return 'Aucune formule';return c===Infinity?'Illimité':`${c} CV restant${c>1?'s':''}`};
+
+/* ---------- Serveur Sala CV (Supabase) ---------- */
+const SB_URL='https://oeijyozxayffcjzguhgt.supabase.co',SB_KEY='sb_publishable_VMNWYjV7kurplQKU88yGhg_E-fHGkH1';
+const DEMO=/(^|\.)(claude\.ai|claudeusercontent\.com|claude\.site)$/.test(location.hostname)||/[?&]demo(=|&|$)/.test(location.search);
+const sb=(!DEMO&&window.supabase&&typeof window.supabase.createClient==='function')?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'salacv-auth',detectSessionInUrl:false}}):null;
+const CLOUD=!!sb,NOSRV=!DEMO&&!sb;
+const WA_NUM='242056068018';
+const UUIDRE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PTYPES=['etudiant','diplome','technicien','commerce','sante','info','admin','enseignement','hotellerie','chauffeur','cadre'];
+const telEmail=t=>`242${t}@telephone.salacv.app`;
+let CU=null,SY={},syT=null,syRun=false,syAgain=false,syWarned=false,plT=0;
+const waLink=txt=>`https://wa.me/${WA_NUM}?text=${encodeURIComponent(txt)}`;
+const NETERR='Connexion impossible. Vérifiez votre connexion Internet, puis réessayez.';
+async function fnCall(name,body,auth){
+ const h={'Content-Type':'application/json',apikey:SB_KEY};
+ if(auth){try{const {data}=await sb.auth.getSession();if(data&&data.session)h.Authorization='Bearer '+data.session.access_token}catch(e){}}
+ let r,j=null;
+ try{r=await fetch(`${SB_URL}/functions/v1/${name}`,{method:'POST',headers:h,body:JSON.stringify(body)})}catch(e){return {ok:false,status:0,body:{error:NETERR}}}
+ try{j=await r.json()}catch(e){}
+ return {ok:r.ok,status:r.status,body:j||{}};
+}
+// Abonnements renvoyés par la base -> formule CV (plan) et accompagnement (acc) du compte
+function subsOf(rows){
+ const now=Date.now(),t=x=>new Date(x).getTime();
+ const cv=(rows||[]).filter(r=>r.categorie==='cv'&&t(r.starts_at)<=now&&t(r.ends_at)>now);
+ cv.sort((a,b)=>((b.cv_limite==null)-(a.cv_limite==null))||(t(b.ends_at)-t(a.ends_at)));
+ const c=cv[0],acc=(rows||[]).filter(r=>r.categorie==='accompagnement'&&t(r.ends_at)>now);
+ const rest=!c?0:c.cv_limite==null?null:cv.filter(x=>x.cv_limite!=null).reduce((s,x)=>s+(x.cv_restants||0),0);
+ return {plan:c?{id:c.plan_id,start:t(c.starts_at),until:t(c.ends_at),used:c.cv_used||0,rest}:null,
+  acc:acc.length?{start:Math.min(...acc.map(x=>t(x.starts_at))),until:Math.max(...acc.map(x=>t(x.ends_at)))}:null};
+}
+function snap(a){SY={uid:a.uid,cvs:{},lt:{},dr:JSON.stringify(a.draft||null)};for(const r of a.cvs||[])SY.cvs[r.id]=JSON.stringify(r.data)+'|'+(r.type||'');for(const l of a.lettres||[])SY.lt[l.id]=JSON.stringify([l.cvId,l.L,l.who])}
+async function cloudLoad(user){
+ const [pr,cv,lt,dr,sub]=await Promise.all([
+  sb.from('profiles').select('nom,telephone,consent_version').eq('id',user.id).maybeSingle(),
+  sb.from('cvs').select('id,profil_type,data,created_at,updated_at').order('updated_at',{ascending:false}),
+  sb.from('letters').select('id,cv_id,data,texte,created_at,updated_at').order('updated_at',{ascending:false}),
+  sb.from('drafts').select('data').eq('user_id',user.id).maybeSingle(),
+  sb.rpc('my_subscriptions')]);
+ for(const r of [pr,cv,lt,dr,sub])if(r.error)throw r.error;
+ const md=user.user_metadata||{},tel=telKey((pr.data&&pr.data.telephone)||md.telephone||'');
+ const old=D.accounts[tel]&&D.accounts[tel].uid===user.id?D.accounts[tel]:{};
+ const s=subsOf(sub.data),t=x=>new Date(x).getTime();
+ const a={...old,uid:user.id,nom:(pr.data&&pr.data.nom)||md.nom||'',tel,created:old.created||t(user.created_at)||Date.now(),plan:s.plan,acc:s.acc,
+  cvs:(cv.data||[]).map(r=>({id:r.id,type:r.profil_type||(r.data&&r.data.type)||'',created:t(r.created_at),updated:t(r.updated_at),data:r.data})),
+  lettres:(lt.data||[]).map(r=>({id:r.id,cvId:r.cv_id,created:t(r.created_at),updated:t(r.updated_at),L:(r.data&&r.data.L)||null,who:(r.data&&r.data.who)||null})),
+  draft:dr.data?dr.data.data:null,consent:{v:(pr.data&&pr.data.consent_version)||null}};
+ delete a.hash;
+ if(!a.cvs.some(r=>r.id===a.last))a.last=a.cvs[0]?a.cvs[0].id:null;
+ if(a.lastL&&!a.lettres.some(l=>l.id===a.lastL))a.lastL=null;
+ D.accounts[tel]=a;D.session=tel;CU=user.id;snap(a);localSave();
+ return a;
+}
+async function cloudPlan(a){
+ if(!CLOUD||!a||!a.uid)return false;plT=Date.now();
+ const {data,error}=await sb.rpc('my_subscriptions');if(error)return false;
+ const s=subsOf(data),ch=JSON.stringify([a.plan,a.acc])!==JSON.stringify([s.plan,s.acc]);
+ a.plan=s.plan;a.acc=s.acc;localSave();if(ch)renderNav();return ch;
+}
+function syncSoon(){if(!CLOUD)return;clearTimeout(syT);syT=setTimeout(syncNow,900)}
+async function syncNow(){
+ const a=me();if(!CLOUD||!a||!a.uid||SY.uid!==a.uid)return;
+ if(syRun){syAgain=true;return}syRun=true;
+ try{
+  const cvIds=new Set(),cvUp=[];
+  for(const r of a.cvs){if(!UUIDRE.test(r.id))continue;cvIds.add(r.id);const k=JSON.stringify(r.data)+'|'+(r.type||'');if(SY.cvs[r.id]!==k)cvUp.push([r,k])}
+  if(cvUp.length){const {error}=await sb.from('cvs').upsert(cvUp.map(([r])=>({id:r.id,user_id:a.uid,profil_type:PTYPES.includes(r.type)?r.type:null,titre:(r.data&&r.data.titre)||null,data:r.data})));if(error)throw error;for(const [r,k] of cvUp)SY.cvs[r.id]=k}
+  const ltIds=new Set();
+  for(const l of a.lettres||[]){
+   if(!UUIDRE.test(l.id))continue;ltIds.add(l.id);const k=JSON.stringify([l.cvId,l.L,l.who]);if(SY.lt[l.id]===k)continue;
+   const L=l.L||{},row={id:l.id,user_id:a.uid,cv_id:l.cvId&&cvIds.has(l.cvId)?l.cvId:null,entreprise:L.entreprise||null,poste:L.poste||null,source:['annonce','spontanee','reco'].includes(L.source)?L.source:null,data:{L:l.L,who:l.who},texte:L.texte||''};
+   const {error}=await sb.from('letters').upsert(row);
+   if(error&&error.code!=='42501')throw error;
+   SY.lt[l.id]=k;
+  }
+  const ltDel=Object.keys(SY.lt).filter(id=>!ltIds.has(id));
+  if(ltDel.length){const {error}=await sb.from('letters').delete().in('id',ltDel);if(error)throw error;for(const id of ltDel)delete SY.lt[id]}
+  const cvDel=Object.keys(SY.cvs).filter(id=>!cvIds.has(id));
+  if(cvDel.length){const {error}=await sb.from('cvs').delete().in('id',cvDel);if(error)throw error;for(const id of cvDel)delete SY.cvs[id]}
+  const dk=JSON.stringify(a.draft||null);
+  if(dk!==SY.dr){const {error}=a.draft?await sb.from('drafts').upsert({user_id:a.uid,data:a.draft}):await sb.from('drafts').delete().eq('user_id',a.uid);if(error)throw error;SY.dr=dk}
+  if(syWarned){syWarned=false;toast('Connexion retrouvée : vos documents sont enregistrés en ligne.')}
+ }catch(e){
+  console.warn('Synchronisation Sala CV',e);
+  if(!syWarned){syWarned=true;toast('Hors connexion : vos modifications seront envoyées dès que possible.')}
+  clearTimeout(syT);syT=setTimeout(syncNow,10000);
+ }finally{syRun=false;if(syAgain){syAgain=false;syncSoon()}}
+}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&CLOUD){clearTimeout(syT);syncNow()}});
+addEventListener('online',()=>{if(CLOUD&&syWarned){clearTimeout(syT);syncNow()}});
+async function cloudOut(){
+ const a=me();clearTimeout(syT);
+ try{await syncNow()}catch(e){}
+ try{await sb.auth.signOut()}catch(e){}
+ if(a)delete D.accounts[a.tel];CU=null;SY={};D.session=null;localSave();
+}
 
 const blankCV=()=>({v:1,type:'',tpl:'mod',acc:ACC[0][0],cmp:false,order:['exp','form'],nom:'',titre:'',email:'',tel:'',ville:'',lien:'',photo:'',profil:'',exp:[],form:[],comp:'',langues:[],certifs:'',interets:''});
 const MK={exp:()=>({poste:'',org:'',lieu:'',debut:'',fin:'',desc:''}),form:()=>({diplome:'',ecole:'',lieu:'',debut:'',fin:'',desc:''}),langues:()=>({nom:'',niv:'inter'})};
@@ -817,16 +926,16 @@ function renderNav(){
  const n=$('#nav'),c=n.querySelector('[aria-current]');if(n.scrollWidth>n.clientWidth){const x=c?c.getBoundingClientRect().right-n.getBoundingClientRect().right+n.scrollLeft:0;n.scrollLeft=c&&x>0?x+16:0}
 }
 $('#nav').addEventListener('click',e=>{
- if(e.target.closest('#out')){D.session=null;save();toast('Vous êtes déconnecté.');go('accueil')}
+ if(e.target.closest('#out')){(async()=>{if(CLOUD)await cloudOut();else{D.session=null;save()}toast('Vous êtes déconnecté.');go('accueil')})()}
  const up=e.target.closest('[data-up]'),inn=e.target.closest('a[href="#connexion"]:not([data-up])');
  if(up)authMode='up';if(inn)authMode='in';
  if((up||inn)&&location.hash==='#connexion')setTimeout(route);
 });
 /* ---------- Acceptation des conditions ---------- */
-const CKEY='salacv-consent',CV_VER='2026-12-13';
+const CKEY='salacv-consent',CV_VER='2026-12-26';
 let consentMem=null;
 function hasConsent(){if(consentMem&&consentMem.v===CV_VER)return true;try{const c=JSON.parse(localStorage.getItem(CKEY)||'null');return !!(c&&c.v===CV_VER)}catch(e){return false}}
-function giveConsent(){const c={v:CV_VER,at:Date.now()};consentMem=c;try{localStorage.setItem(CKEY,JSON.stringify(c))}catch(e){}
+function giveConsent(){const c={v:CV_VER,at:Date.now()};consentMem=c;if(CLOUD&&me())sb.rpc('accept_terms',{p_version:CV_VER}).then(()=>{},()=>{});try{localStorage.setItem(CKEY,JSON.stringify(c))}catch(e){}
  const cs=$('#cst');if(cs.open)cs.close();$('#cbar').hidden=true;document.body.classList.remove('needc');toast('Merci, bonne rédaction sur Sala CV.')}
 function checkConsent(r){
  const cs=$('#cst'),bar=$('#cbar');
@@ -855,9 +964,9 @@ function route(){
 }
 addEventListener('hashchange',route);
 
-const footerHtml=()=>`<footer><div class="wrap"><div><b>Sala CV est un produit d'Esika Net</b><p>Agence digitale à Brazzaville et Pointe-Noire : sites web, applications et marketing.</p><p><a href="https://esikanet.netlify.app">esikanet.netlify.app</a></p></div><div><p>Une question ? Écrivez-nous sur WhatsApp : <a href="https://wa.me/242056068018">+242 05 606 8018</a></p><p>© ${Y} Esika Net. Prototype : comptes et paiements simulés.</p></div></div><nav class="wrap fl" aria-label="Informations légales"><a href="#conditions">Conditions d'utilisation</a><a href="#confidentialite">Confidentialité</a><a href="#cookies">Cookies</a></nav></footer>`;
+const footerHtml=()=>`<footer><div class="wrap"><div><b>Sala CV est un produit d'Esika Net</b><p>Agence digitale à Brazzaville et Pointe-Noire : sites web, applications et marketing.</p><p><a href="https://esikanet.netlify.app">esikanet.netlify.app</a></p></div><div><p>Une question ? Écrivez-nous sur WhatsApp : <a href="https://wa.me/242056068018">+242 05 606 8018</a></p><p>© ${Y} Esika Net.${DEMO?' Version de démonstration : comptes et paiements simulés.':''}</p></div></div><nav class="wrap fl" aria-label="Informations légales"><a href="#conditions">Conditions d'utilisation</a><a href="#confidentialite">Confidentialité</a><a href="#cookies">Cookies</a></nav></footer>`;
 /* ---------- Pages légales ---------- */
-const LEGAL_DATE='13 décembre 2026';
+const LEGAL_DATE='26 décembre 2026';
 const MAIL='<a href="mailto:esikanet@gmail.com">esikanet@gmail.com</a>',WA='<a href="https://wa.me/242056068018">+242 05 606 80 18</a>';
 function legalPages(){
  const E=PLANS[0],I=PLANS[1];
@@ -869,10 +978,10 @@ function legalPages(){
   'Vous pouvez consulter, corriger ou supprimer vos données à tout moment.'],
  secs:[
   ['resp','Qui est responsable de vos données',`<p>Sala CV est un service édité par Esika Net, agence digitale basée à Brazzaville (République du Congo). Esika Net est responsable du traitement de vos données personnelles au sens de la loi n° 29-2019 du 10 octobre 2019 portant protection des données à caractère personnel.</p><p>Pour toute question : ${MAIL} ou WhatsApp au ${WA}.</p>`],
-  ['donnees','Les données que nous utilisons',`<ul><li><b>Votre compte</b> : prénom et nom, numéro de téléphone et mot de passe, enregistré sous forme chiffrée, jamais en clair.</li><li><b>Vos CV et lettres</b> : les informations que vous saisissez (coordonnées, ville, poste visé, photo, diplômes, expériences, compétences, langues, qualités) et, pour une lettre, l'entreprise, le poste et le destinataire visés.</li><li><b>Vos paiements</b> : formule choisie, montant, date, opérateur (MTN MoMo ou Airtel Money), numéro Mobile Money utilisé et référence de la transaction. Votre code secret se saisit sur votre téléphone, auprès de votre opérateur : Sala CV ne le voit jamais.</li><li><b>Données techniques</b> : informations nécessaires au fonctionnement du site, comme le type d'appareil, la date de connexion et les éléments enregistrés dans votre navigateur (voir la <a href="#cookies">politique cookies</a>).</li></ul><p>N'indiquez dans votre CV que ce qui sert votre candidature. Évitez d'y mettre votre état de santé, votre religion, vos opinions politiques ou votre origine ethnique : la loi les considère comme des données sensibles, et un recruteur n'en a pas besoin.</p>`],
+  ['donnees','Les données que nous utilisons',`<ul><li><b>Votre compte</b> : prénom et nom, numéro de téléphone et mot de passe, enregistré sous forme chiffrée, jamais en clair.</li><li><b>Vos CV et lettres</b> : les informations que vous saisissez (coordonnées, ville, poste visé, photo, diplômes, expériences, compétences, langues, qualités) et, pour une lettre, l'entreprise, le poste et le destinataire visés.</li><li><b>Vos paiements</b> : formule choisie, montant, date, opérateur (MTN MoMo ou Airtel Money), numéro Mobile Money utilisé et référence de la transaction. Votre code secret se saisit sur votre téléphone, auprès de votre opérateur : Sala CV ne le voit jamais.</li><li><b>Votre accompagnement</b>, si vous le choisissez : votre filière, votre niveau d'études, le type de poste recherché et nos échanges sur WhatsApp.</li><li><b>Données techniques</b> : informations nécessaires au fonctionnement du site, comme le type d'appareil, la date de connexion et les éléments enregistrés dans votre navigateur (voir la <a href="#cookies">politique cookies</a>).</li></ul><p>N'indiquez dans votre CV que ce qui sert votre candidature. Évitez d'y mettre votre état de santé, votre religion, vos opinions politiques ou votre origine ethnique : la loi les considère comme des données sensibles, et un recruteur n'en a pas besoin.</p>`],
   ['usage','Pourquoi nous les utilisons',`<ul><li>Créer et gérer votre compte, et vous reconnaître quand vous vous connectez.</li><li>Rédiger, mettre en page et enregistrer vos CV et lettres de motivation.</li><li>Gérer votre abonnement, vos paiements et vos demandes restantes.</li><li>Répondre à vos questions et vous prévenir des changements importants.</li><li>Assurer la sécurité du site et respecter nos obligations légales, notamment comptables.</li></ul><p>Nous traitons vos données parce que c'est nécessaire pour vous fournir le service que vous avez demandé, parce que vous y avez consenti (par exemple en ajoutant une photo) ou parce que la loi nous y oblige.</p>`],
   ['ia','Rédaction automatique et intelligence artificielle',`<p>Pour rédiger vos textes, Sala CV utilise des modèles de rédaction propres à chaque métier et peut faire appel à un service d'intelligence artificielle. Seules les informations utiles à la rédaction lui sont transmises (parcours, compétences, poste et entreprise visés), jamais votre mot de passe ni vos informations de paiement.</p><p>Quand vous faites analyser un CV, le fichier est lu dans votre navigateur et n'est pas enregistré par Sala CV. Si l'analyse détaillée par intelligence artificielle est disponible, le texte ou l'image du CV lui est envoyé uniquement pour produire l'analyse.</p><p>Les textes proposés sont des suggestions : relisez-les toujours avant de les envoyer. Aucune décision vous concernant n'est prise de façon automatique.</p>`],
-  ['partage','Avec qui elles sont partagées',`<p>Vos données ne sont jamais vendues ni louées, et ne servent pas à la publicité. Elles sont accessibles uniquement :</p><ul><li>aux membres de l'équipe Esika Net qui en ont besoin pour faire fonctionner le service ou vous aider ;</li><li>à nos prestataires techniques, dans la limite de leur mission : hébergement du site et des données, paiement Mobile Money (votre opérateur et notre prestataire de paiement), service d'intelligence artificielle ;</li><li>aux autorités, lorsque la loi nous y oblige.</li></ul><p>Vos CV et lettres ne sont transmis à aucun employeur : c'est vous qui choisissez à qui les envoyer.</p>`],
+  ['partage','Avec qui elles sont partagées',`<p>Vos données ne sont jamais vendues ni louées, et ne servent pas à la publicité. Elles sont accessibles uniquement :</p><ul><li>aux membres de l'équipe Esika Net qui en ont besoin pour faire fonctionner le service ou vous aider ;</li><li>à nos prestataires techniques, dans la limite de leur mission : hébergement du site et des données, paiement Mobile Money (votre opérateur et notre prestataire de paiement), service d'intelligence artificielle ;</li><li>aux autorités, lorsque la loi nous y oblige.</li></ul><p>Vos CV et lettres ne sont transmis à aucun employeur : c'est vous qui choisissez à qui les envoyer. Dans le cadre de l'Accompagnement, nous ne transmettons votre CV à une entreprise qu'avec votre accord.</p>`],
   ['transferts','Données envoyées hors du Congo',`<p>Certains de nos prestataires, notamment pour l'hébergement et l'intelligence artificielle, peuvent être situés hors de la République du Congo. Nous ne leur transmettons que les données nécessaires et choisissons des prestataires qui offrent un niveau de protection et de sécurité suffisant, comme l'exige la loi n° 29-2019.</p>`],
   ['duree','Combien de temps nous les gardons',`<table><thead><tr><th>Données</th><th>Durée de conservation</th></tr></thead><tbody><tr><td>Compte, CV et lettres</td><td>Tant que votre compte est actif. Effacés dans les 30 jours qui suivent la suppression du compte, ou après 2 ans sans connexion.</td></tr><tr><td>Paiements</td><td>10 ans, durée de conservation des pièces comptables prévue par le droit comptable OHADA.</td></tr><tr><td>Échanges avec notre équipe</td><td>1 an après le dernier message.</td></tr><tr><td>Données techniques de sécurité</td><td>12 mois au plus.</td></tr></tbody></table>`],
   ['securite','Sécurité',`<p>Nous protégeons vos données par des mesures adaptées : connexion chiffrée (HTTPS), mots de passe enregistrés sous forme chiffrée, accès réservé aux personnes qui en ont besoin. En cas d'incident de sécurité présentant un risque pour vous, nous vous prévenons dans les meilleurs délais et informons l'autorité compétente comme le prévoit la loi.</p>`],
@@ -888,7 +997,7 @@ function legalPages(){
   ['editeur','Qui édite Sala CV',`<p>Sala CV est un service en ligne édité par Esika Net, agence digitale basée à Brazzaville (République du Congo).</p><ul><li>Contact : ${MAIL}, WhatsApp ${WA}</li><li>Site : <a href="https://esikanet.netlify.app">esikanet.netlify.app</a></li><li>Immatriculation au RCCM : à compléter</li><li>Adresse du siège : à compléter</li></ul>`],
   ['accept','Acceptation des conditions',`<p>Ces conditions s'appliquent à toute personne qui utilise Sala CV. En créant un compte ou en payant une formule, vous les acceptez. Si vous n'êtes pas d'accord, n'utilisez pas le service.</p>`],
   ['compte','Votre compte',`<ul><li>Le compte est personnel. Il se crée avec votre numéro de téléphone et un mot de passe de 6 caractères au moins.</li><li>Vous devez donner des informations exactes et garder votre mot de passe secret. Toute action faite depuis votre compte est considérée comme faite par vous.</li><li>Le service s'adresse aux personnes de 18 ans et plus ; une personne mineure doit avoir l'accord d'un parent ou d'un tuteur.</li><li>Si vous pensez que quelqu'un utilise votre compte, prévenez-nous sans attendre.</li></ul>`],
-  ['formules','Formules, prix et paiement',`<table><thead><tr><th>Formule</th><th>Prix</th><th>Ce qui est compris</th></tr></thead><tbody><tr><td>${E.n}</td><td>${fmt(E.prix)} FCFA pour 30 jours</td><td>${E.cv} demandes de CV</td></tr><tr><td>${I.n}</td><td>${fmt(I.prix)} FCFA pour 30 jours</td><td>CV et lettres de motivation illimités</td></tr></tbody></table><ul><li>Une demande correspond à un CV généré à partir du questionnaire. Modifier, copier ou télécharger un CV déjà créé ne consomme pas de demande.</li><li>Les prix sont indiqués en francs CFA (XAF). Le paiement se fait par MTN MoMo ou Airtel Money ; vous le validez sur votre téléphone avec votre code secret.</li><li>La formule est active dès la confirmation du paiement, pour 30 jours. Elle ne se renouvelle pas automatiquement : vous choisissez de la reprendre ou non.</li><li>Les demandes non utilisées à la fin des 30 jours sont perdues et ne sont pas reportées.</li><li>Une formule activée n'est pas remboursable, sauf si le service n'a pas pu être fourni à cause d'un problème de notre côté. En cas de double paiement ou d'erreur de débit, contactez-nous dans les 7 jours avec la référence de la transaction : nous remboursons le montant payé en trop.</li><li>Après les 30 jours, les CV et lettres déjà créés restent consultables, modifiables et téléchargeables.</li></ul>`],
+  ['formules','Formules, prix et paiement',`<table><thead><tr><th>Formule</th><th>Prix</th><th>Ce qui est compris</th></tr></thead><tbody><tr><td>${E.n}</td><td>${fmt(E.prix)} FCFA pour 30 jours</td><td>${E.cv} demandes de CV</td></tr><tr><td>${I.n}</td><td>${fmt(I.prix)} FCFA pour 30 jours</td><td>CV et lettres de motivation illimités</td></tr><tr><td>${ACCOMP.n}</td><td>${fmt(ACCOMP.prix)} FCFA pour 30 jours</td><td>Accompagnement emploi et stage : où postuler, dossier, entretien, suivi sur WhatsApp</td></tr></tbody></table><ul><li>Une demande correspond à un CV généré à partir du questionnaire. Modifier, copier ou télécharger un CV déjà créé ne consomme pas de demande.</li><li>Les prix sont indiqués en francs CFA (XAF). Le paiement se fait par MTN MoMo ou Airtel Money ; vous le validez sur votre téléphone avec votre code secret.</li><li>La formule est active dès la confirmation du paiement, pour 30 jours. Elle ne se renouvelle pas automatiquement : vous choisissez de la reprendre ou non.</li><li>Les demandes non utilisées à la fin des 30 jours sont perdues et ne sont pas reportées.</li><li>Une formule activée n'est pas remboursable, sauf si le service n'a pas pu être fourni à cause d'un problème de notre côté. En cas de double paiement ou d'erreur de débit, contactez-nous dans les 7 jours avec la référence de la transaction : nous remboursons le montant payé en trop.</li><li>Après les 30 jours, les CV et lettres déjà créés restent consultables, modifiables et téléchargeables.</li><li>L'Accompagnement est une aide à la recherche de stage ou d'emploi : conseils sur où postuler, relecture du dossier, préparation à l'entretien et suivi sur WhatsApp. Il ne garantit pas l'obtention d'un stage ou d'un emploi, qui dépend des employeurs. Il ne comprend pas de demande de CV et se combine avec les formules CV.</li><li>Reprendre l'Accompagnement avant la fin de la période en cours la prolonge de 30 jours.</li></ul>`],
   ['usage','Utiliser Sala CV',`<ul><li>Sala CV propose des textes et des mises en page à partir de vos réponses, grâce à des modèles par métier et, le cas échéant, à un service d'intelligence artificielle. Ces propositions peuvent contenir des erreurs ou des formulations à adapter : relisez-les avant tout envoi.</li><li>Vous êtes seul responsable des informations de vos CV et lettres et de l'usage que vous en faites. N'y mettez que des informations vraies : un diplôme ou une expérience inventés peuvent entraîner des sanctions de la part d'un employeur.</li><li>Vous pouvez créer un CV pour un proche, à condition d'avoir son accord pour utiliser ses informations.</li><li>Sala CV vous aide à présenter votre candidature mais ne garantit pas l'obtention d'un entretien, d'un emploi ou d'un stage.</li></ul>`],
   ['interdit','Ce qui est interdit',`<ul><li>utiliser l'identité ou les données d'une autre personne sans son accord ;</li><li>fabriquer de faux documents ou de faux diplômes ;</li><li>revendre ou partager votre compte ou votre abonnement ;</li><li>tenter d'accéder aux comptes d'autres utilisateurs, perturber le site ou en copier le contenu de façon automatisée ;</li><li>diffuser, à travers le service, des contenus illégaux, injurieux ou discriminatoires.</li></ul>`],
   ['propriete','Propriété',`<p>Les informations que vous saisissez, et les CV et lettres créés à partir d'elles, vous appartiennent. Vous nous autorisez à les utiliser uniquement pour faire fonctionner le service : enregistrement, rédaction, mise en page et téléchargement.</p><p>Le site, son code, ses modèles de CV et de lettres, ses textes et la marque Sala CV appartiennent à Esika Net. Vous pouvez utiliser librement les documents que vous créez pour vos candidatures, mais pas copier ni revendre les modèles eux-mêmes.</p>`],
@@ -903,7 +1012,7 @@ function legalPages(){
  secs:[
   ['quoi','Cookies et stockage local',`<p>Un cookie est un petit fichier qu'un site enregistre dans votre navigateur. Le stockage local fonctionne de la même façon : il permet à un site de garder des informations sur votre appareil, par exemple pour que vous restiez connecté d'une visite à l'autre.</p>`],
   ['utilises','Ce que Sala CV enregistre',`<table><thead><tr><th>Élément</th><th>À quoi il sert</th><th>Durée</th></tr></thead><tbody><tr><td>Session de connexion</td><td>Vous garder connecté et reconnaître votre compte</td><td>Jusqu'à la déconnexion</td></tr><tr><td>Brouillon du questionnaire</td><td>Retrouver vos réponses si vous fermez la page avant de générer votre CV</td><td>Jusqu'à la génération du CV</td></tr><tr><td>Documents en cours</td><td>Garder vos réglages (modèle, couleur) et vos dernières modifications</td><td>Jusqu'à la déconnexion ou l'effacement par vous</td></tr></tbody></table><p>Ces éléments sont strictement nécessaires au fonctionnement du site. Ils ne servent ni à la publicité ni à vous suivre sur d'autres sites.</p>`],
-  ['tiers','Services extérieurs utilisés par le site',`<p>Pour afficher ses polices d'écriture et créer vos PDF, Sala CV charge des fichiers depuis Google Fonts et jsDelivr. À cette occasion, ces services reçoivent des informations techniques, comme l'adresse IP de votre appareil ; Sala CV ne leur demande de déposer aucun cookie. Le paiement Mobile Money se fait auprès de votre opérateur, selon ses propres règles.</p>`],
+  ['tiers','Services extérieurs utilisés par le site',`<p>Pour afficher ses polices d'écriture et créer vos PDF, Sala CV charge des fichiers depuis Google Fonts et jsDelivr. À cette occasion, ces services reçoivent des informations techniques, comme l'adresse IP de votre appareil ; Sala CV ne leur demande de déposer aucun cookie. Vos comptes, CV et lettres sont hébergés par Supabase, sur des serveurs situés à Paris (France). Le paiement Mobile Money passe par OpenPay, prestataire de paiement au Congo, et par votre opérateur, selon leurs propres règles.</p>`],
   ['gerer','Gérer ou effacer ces éléments',`<p>Vous pouvez effacer à tout moment les données enregistrées par Sala CV depuis les réglages de votre navigateur (rubrique « Confidentialité » ou « Données des sites »). Vous serez alors déconnecté et les brouillons non enregistrés seront perdus.</p><p>Si vous bloquez complètement le stockage local, vous ne pourrez ni rester connecté ni garder vos brouillons.</p>`],
   ['evol','Si cela change',`<p>Si nous ajoutons un jour un outil de mesure d'audience ou tout autre élément non indispensable, nous vous demanderons votre accord au préalable, avec la possibilité de refuser aussi simplement que d'accepter, et cette page sera mise à jour.</p><p>Pour toute question : ${MAIL} ou WhatsApp au ${WA}.</p>`]]}
  }}
@@ -950,6 +1059,9 @@ function reveal(){
  els.forEach(el=>io.observe(el));
 }
 const plansHtml=curId=>`<div class="plans">${PLANS.map(P=>`<div class="plan${curId===P.id?' cur':''}">${curId===P.id?'<span class="tag">Votre formule</span>':''}<h3>${P.n}</h3><p class="pr">${fmt(P.prix)} FCFA <small>par mois</small></p><p class="qt">${P.cv===Infinity?'CV illimités':P.cv+' CV par mois'}</p><ul>${[P.d,...FEATS,...(P.x||[])].map(f=>`<li>${f}</li>`).join('')}</ul><button type="button" class="b ${P.id==='illimite'?'o':'p'} wide" data-plan="${P.id}">${curId===P.id?'Renouveler':'Choisir '+P.n}</button></div>`).join('')}</div>`;
+const ACCOMP={id:'accompagnement',n:'Accompagnement',prix:1500};
+const ACCPTS=['Où postuler : les entreprises qui recrutent dans votre filière, avec leurs contacts','Les compétences à mettre en avant selon l\'entreprise et le poste visés','Votre dossier relu : CV, lettre de motivation, demande de stage','Préparation à l\'entretien','Un suivi sur WhatsApp pendant toute votre recherche','Accès à la conférence de janvier 2027'];
+const accHtml=act=>`<div class="accp${act?' cur':''}"><div>${act?'<span class="tag">Votre accompagnement</span>':''}<h3>Accompagnement emploi et stage</h3><p class="pr">${fmt(ACCOMP.prix)} FCFA <small>par mois</small></p><p class="acc-d">Pour les étudiants qui cherchent un stage (L1, L2, ou PFE en L3) et pour les diplômés qui cherchent un premier emploi ou un stage rémunéré.</p></div><ul>${ACCPTS.map(x=>`<li>${x}</li>`).join('')}</ul><div class="acc-f"><button type="button" class="b p wide" data-plan="accompagnement">${act?'Prolonger d\'un mois':'Choisir l\'accompagnement'}</button><p class="note">Se combine avec les formules CV. Nous vous aidons à chercher : nous ne pouvons pas garantir l'obtention d'un stage ou d'un emploi.</p></div></div>`;
 app.addEventListener('click',e=>{
  const b=e.target.closest('[data-plan]');
  if(b){if(!me()){nextRoute='abonnement';authMode='up';go('connexion');return}payDlg(b.dataset.plan);return}
@@ -982,12 +1094,12 @@ function vHome(){
   <ul class="profs">${Object.values(PROF).map((p,i)=>`<li class="rv" style="--d:${(i*.045).toFixed(3)}s"><b>${p.n}</b><span>${p.d}</span></li>`).join('')}</ul></div></section>
  <section class="band soft anband"><div class="wrap"><div><h2 class="rv">Vous avez déjà un CV ?</h2><p class="sub rv" style="--d:.08s">Faites-le analyser gratuitement. Sala CV repère ses défauts, vous dit quoi améliorer en priorité et lui donne une note sur 10.</p><a class="b o rv" style="--d:.16s" href="#analyse">Analyser mon CV</a></div>
   <div class="anvis rv" style="--d:.2s" aria-hidden="true"><div class="ring"><div><b>7,5</b><span>/10</span></div></div><ul><li style="--k:#16a34a">Points forts</li><li style="--k:#c2410c">Défauts</li><li style="--k:#1d3fd1">À améliorer</li></ul></div></div></section>
- <section class="band" id="tarifs"><div class="wrap"><h2 class="rv">Tarifs</h2><p class="sub rv" style="--d:.08s">Un abonnement mensuel, sans engagement. Chaque CV généré à partir du questionnaire compte pour une demande ; les modifications et téléchargements sont illimités. La formule Illimité ajoute la rédaction de lettres de motivation.</p>${plansHtml(null)}</div></section>
+ <section class="band" id="tarifs"><div class="wrap"><h2 class="rv">Tarifs</h2><p class="sub rv" style="--d:.08s">Un abonnement mensuel, sans engagement. Chaque CV généré à partir du questionnaire compte pour une demande ; les modifications et téléchargements sont illimités. La formule Illimité ajoute la rédaction de lettres de motivation. L'Accompagnement vous aide à trouver où postuler et à préparer vos candidatures.</p>${plansHtml(null)}${accHtml(false)}</div></section>
  ${footerHtml()}`;
  heroPaint(0,'first');
  $$('[data-hx]',app).forEach(b=>b.addEventListener('click',()=>{clearInterval(heroT);heroT=null;heroPaint(+b.dataset.hx,true)}));
  const sh=$('.show');sh.addEventListener('mouseenter',()=>heroHold=true);sh.addEventListener('mouseleave',()=>heroHold=false);sh.addEventListener('focusin',()=>heroHold=true);sh.addEventListener('focusout',()=>heroHold=false);
- $$('#tarifs .plan',app).forEach((el,i)=>{el.classList.add('rv');el.style.setProperty('--d',(.1+i*.12)+'s')});
+ $$('#tarifs .plan,#tarifs .accp',app).forEach((el,i)=>{el.classList.add('rv');el.style.setProperty('--d',(.1+i*.12)+'s')});
  heroAuto();const hb=$('.hbar i');if(hb&&heroT)hb.classList.add('go');
  reveal();
  $$('[data-in]',app).forEach(x=>x.addEventListener('click',()=>authMode='in'));
@@ -1009,13 +1121,28 @@ function vAuth(){
    ${up?'<p class="note">En créant un compte, vous acceptez les <a href="#conditions">conditions d\'utilisation</a> et la <a href="#confidentialite">politique de confidentialité</a>.</p>':''}
    <button class="b p wide" id="a-go">${up?'Créer mon compte':'Se connecter'}</button>
   </form>
-  <p class="note">Prototype : votre compte est enregistré uniquement dans ce navigateur. Aucun code SMS n'est envoyé.</p></div></section>`;
+  ${CLOUD?`<p class="note">Votre compte est enregistré en ligne : vous retrouvez vos CV sur n'importe quel téléphone.${up?'':` Mot de passe oublié ? Écrivez-nous sur <a href="https://wa.me/${WA_NUM}" target="_blank" rel="noopener">WhatsApp</a>.`}</p>`:'<p class="note">Démonstration : votre compte est enregistré uniquement dans ce navigateur. Aucun code SMS n\'est envoyé.</p>'}</div></section>`;
  $$('.segs button',app).forEach(b=>b.addEventListener('click',()=>{authMode=b.dataset.m;vAuth();$('#a-tel').focus()}));
  $('#af').addEventListener('submit',async e=>{
   e.preventDefault();const err=$('#a-err'),tel=telKey($('#a-tel').value),pw=$('#a-pw').value,nom=up?$('#a-nom').value.trim():'';
   if(up&&!nom){err.textContent='Indiquez votre prénom et votre nom.';$('#a-nom').focus();return}
-  if(tel.length<8){err.textContent='Indiquez un numéro de téléphone valide, par exemple 06 512 34 78.';$('#a-tel').focus();return}
+  if(tel.length<8||(CLOUD&&tel.length!==9)){err.textContent='Indiquez un numéro de téléphone à 9 chiffres, par exemple 06 512 34 78.';$('#a-tel').focus();return}
   if(pw.length<6){err.textContent='Le mot de passe doit faire 6 caractères au moins.';$('#a-pw').focus();return}
+  if(NOSRV){err.textContent='Le site n\'a pas pu se connecter à son serveur. Vérifiez votre connexion Internet, puis rechargez la page.';return}
+  if(CLOUD){
+   const btn=$('#a-go'),lbl=btn.textContent;btn.disabled=true;btn.textContent=up?'Création du compte…':'Connexion…';err.textContent='';
+   try{
+    if(up){const r=await fnCall('compte',{nom,telephone:'242'+tel,password:pw});
+     if(!r.ok){err.textContent=r.body.error||'Le compte n\'a pas pu être créé. Réessayez dans un instant.';return}}
+    const {data,error}=await sb.auth.signInWithPassword({email:telEmail(tel),password:pw});
+    if(error){err.textContent=/invalid|credentials/i.test(error.message||'')?'Numéro ou mot de passe incorrect. Pas encore de compte ? Choisissez « Créer un compte ».':NETERR;return}
+    const a=await cloudLoad(data.user);
+    if(up){sb.rpc('accept_terms',{p_version:CV_VER}).then(()=>{},()=>{});toast(`Bienvenue sur Sala CV, ${nom.split(' ')[0]}.`)}
+    else toast(`Bon retour, ${(a.nom||'').split(' ')[0]}.`);
+   }catch(x){err.textContent=NETERR;return}
+   finally{btn.disabled=false;btn.textContent=lbl}
+   const n=nextRoute;nextRoute=null;go(n||(up?'nouveau':'mes-cv'));return;
+  }
   const h=await hashPw(tel,pw),ex=D.accounts[tel];
   if(up){if(ex){err.textContent='Ce numéro a déjà un compte. Choisissez « Se connecter ».';return}
    D.accounts[tel]={nom,tel,hash:h,created:Date.now(),plan:null,cvs:[],draft:null,last:null,consent:{v:CV_VER,at:Date.now()}};D.session=tel;save();toast(`Bienvenue sur Sala CV, ${nom.split(' ')[0]}.`)}
@@ -1099,6 +1226,9 @@ function addSkill(){const i=$('#w-sk'),v=i.value.trim().slice(0,60);if(!v)return
 async function generate(){
  const a=me();
  if(credits(a)<1){pending=true;save();toast('Choisissez une formule pour générer votre CV.');go('abonnement');return}
+ if(CLOUD){const {data:left,error}=await sb.rpc('use_cv_credit');
+  if(error){if(/Aucune demande/i.test(error.message||'')){await cloudPlan(a);pending=true;save();toast('Choisissez une formule pour générer votre CV.');go('abonnement')}else toast('Connexion impossible : votre CV n\'a pas été généré. Réessayez dans un instant.');return}
+  if(a.plan)a.plan.rest=left<0?null:left}
  const P=PROF[W.type];
  const GS=['Choix du modèle adapté à votre métier','Rédaction de votre profil','Description de vos missions et compétences','Mise en page de votre CV'];
  app.innerHTML=`<div class="gen" aria-live="polite"><div class="sheetmini" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h1>Sala CV rédige votre CV</h1><ul class="gst">${GS.map(x=>`<li>${x}</li>`).join('')}</ul><p class="note" id="g-st">Profil ${esc(P.n.toLowerCase())}.</p></div>`;
@@ -1109,7 +1239,7 @@ async function generate(){
  if(smp){try{$('#g-st').textContent='Rédaction des textes adaptés au poste visé… Cela peut prendre une vingtaine de secondes.';const r=await Promise.race([aiRefine(smp,W,cv),new Promise(r=>setTimeout(()=>r(null),60000))]);if(r){cv=r;ai=true}}catch(e){}}
  const left=(RM?0:1700)-(Date.now()-t0);if(left>0)await new Promise(r=>setTimeout(r,left));
  clearInterval(tk);while(gi<GS.length)tick();if(!RM)await new Promise(r=>setTimeout(r,420));
- if(a.plan&&credits(a)!==Infinity)a.plan.used=(a.plan.used||0)+1;
+ if(!CLOUD&&a.plan&&credits(a)!==Infinity)a.plan.used=(a.plan.used||0)+1;
  const r={id:uid(),created:Date.now(),updated:Date.now(),type:W.type,data:cv};
  a.cvs.unshift(r);a.draft=null;a.last=r.id;pending=false;save();
  go('cv');toast(ai?'Votre CV est rédigé. Relisez-le et ajustez si besoin.':'Votre CV est prêt. Relisez-le et ajustez si besoin.');
@@ -1138,30 +1268,58 @@ function vList(){
 function fitMinis(){$$('.mini').forEach(m=>{const c=m.querySelector('.cv');if(c&&m.clientWidth)c.style.transform=`scale(${m.clientWidth/794})`})}
 
 /* ---------- Abonnement ---------- */
+let goAcc=false;
 function vSub(){
- const a=me(),p=a.plan,act=p&&p.until>Date.now(),P=act&&PLANS.find(x=>x.id===p.id),c=credits(a);
+ const a=me(),p=a.plan,act=p&&p.until>Date.now(),P=act&&PLANS.find(x=>x.id===p.id),c=credits(a),ac=!!(a.acc&&a.acc.until>Date.now());
  app.innerHTML=`<section class="wrap page"><h1>Abonnement</h1>
-  <div class="status">${act?`<p>Formule <b>${P.n}</b>, active jusqu'au ${day(p.until)}.</p><p>${c===Infinity?'CV illimités pendant cette période.':`${c} demande${c>1?'s':''} de CV restante${c>1?'s':''} sur ${P.cv}.`}</p>`:`<p><b>Aucune formule active.</b></p><p>Choisissez une formule pour générer vos CV. Ceux que vous avez déjà créés restent modifiables et téléchargeables.</p>`}</div>
+  <div class="status">${act&&P?`<p>Formule <b>${P.n}</b>, active jusqu'au ${day(p.until)}.</p><p>${c===Infinity?'CV illimités pendant cette période.':`${c} demande${c>1?'s':''} de CV restante${c>1?'s':''}.`}</p>`:`<p><b>Aucune formule CV active.</b></p><p>Choisissez une formule pour générer vos CV. Ceux que vous avez déjà créés restent modifiables et téléchargeables.</p>`}</div>
   ${pending?'<p class="hint">Votre questionnaire est gardé : après le paiement, vous reprendrez à la dernière étape.</p>':''}
   ${plansHtml(act?p.id:null)}
-  <p class="note" style="margin-top:20px">Une demande = un CV généré à partir du questionnaire. Paiement par MTN MoMo ou Airtel Money, valable 30 jours.</p></section>`;
+  <p class="note" style="margin-top:20px">Une demande = un CV généré à partir du questionnaire. Paiement par MTN MoMo ou Airtel Money, valable 30 jours.</p>
+  <h2 class="acch" id="accompagnement">Accompagnement emploi et stage</h2>
+  ${ac?`<div class="status"><p><b>Votre accompagnement est actif</b> jusqu'au ${day(a.acc.until)}.</p><p>Écrivez-nous sur WhatsApp pour fixer votre premier échange : indiquez votre filière, votre niveau et ce que vous cherchez.</p><p style="margin-top:8px"><a class="b p" href="${waLink(`Bonjour, je suis ${a.nom} (${fmtTel(a.tel)}). J'ai pris l'Accompagnement Sala CV. Ma filière : … Mon niveau : … Je cherche : …`)}" target="_blank" rel="noopener">Démarrer sur WhatsApp</a></p></div>`:''}
+  ${accHtml(ac)}</section>`;
+ if(goAcc){goAcc=false;requestAnimationFrame(()=>$('#accompagnement')?.scrollIntoView())}
+ if(CLOUD&&Date.now()-plT>8000)cloudPlan(a).then(ch=>{if(ch&&document.body.dataset.view==='abonnement'&&me()===a)vSub()});
 }
 function payDlg(id){
- const P=PLANS.find(x=>x.id===id),a=me();if(!P||!a)return;
- openDlg(`Payer ${fmt(P.prix)} FCFA`,`<form id="pf" novalidate><p>Formule <b>${P.n}</b> : ${P.cv===Infinity?'CV illimités':P.cv+' CV'} pendant 30 jours.</p>
+ const P=[...PLANS,ACCOMP].find(x=>x.id===id),a=me();if(!P||!a)return;
+ const isAcc=P.id===ACCOMP.id,live=()=>dlg.open&&$('#pf');
+ openDlg(`Payer ${fmt(P.prix)} FCFA`,`<form id="pf" novalidate><p>${isAcc?'<b>Accompagnement emploi et stage</b> pendant 30 jours.':`Formule <b>${P.n}</b> : ${P.cv===Infinity?'CV illimités':P.cv+' CV'} pendant 30 jours.`}</p>
   <div class="ops" role="radiogroup" aria-label="Opérateur"><label class="op"><input type="radio" name="op" value="mtn" checked><span style="--c:#ffcb05">MTN MoMo</span></label><label class="op"><input type="radio" name="op" value="airtel"><span style="--c:#e40000">Airtel Money</span></label></div>
   <div class="f"><label for="p-tel">Numéro Mobile Money</label><input id="p-tel" type="tel" inputmode="tel" value="${esc(fmtTel(a.tel))}"></div>
   <p class="err" id="p-err" role="alert"></p>
-  <div id="p-wait"></div>
+  <div id="p-wait" aria-live="polite"></div>
   <button class="b p wide" id="p-go">Payer ${fmt(P.prix)} FCFA</button>
-  <p class="note">En payant, vous acceptez les <a href="#conditions">conditions d'utilisation</a>. Prototype : aucun argent n'est débité, le paiement est validé automatiquement.</p></form>`);
- $('#pf').addEventListener('submit',e=>{e.preventDefault();
-  const t=telKey($('#p-tel').value);if(t.length<8){$('#p-err').textContent='Indiquez le numéro du compte Mobile Money.';return}
-  const op=$('#pf input[name=op]:checked').value==='mtn'?'MTN MoMo':'Airtel Money';
-  const b=$('#p-go');b.disabled=true;$('#p-err').textContent='';
-  $('#p-wait').innerHTML=`<p class="wait">Demande envoyée au ${esc(fmtTel(t))}. Validez le paiement ${op} sur votre téléphone avec votre code secret.</p>`;
-  setTimeout(()=>{const now=Date.now();a.plan={id:P.id,start:now,until:now+30*864e5,used:0,op};save();closeDlg();toast(`Paiement reçu : formule ${P.n} active.`);
-   if(pending&&a.draft){a.draft.step=4;go('nouveau')}else route()},1800);
+  <p class="note">En payant, vous acceptez les <a href="#conditions">conditions d'utilisation</a>. ${CLOUD?'Vous validez le paiement sur votre téléphone avec votre code secret : Sala CV ne le voit jamais.':'Démonstration : aucun argent n\'est débité, le paiement est validé automatiquement.'}</p></form>`);
+ const okMsg=isAcc?'Paiement reçu : votre accompagnement est actif.':`Paiement reçu : formule ${P.n} active.`;
+ const done=async()=>{if(CLOUD)await cloudPlan(a);closeDlg();toast(okMsg);
+  if(isAcc){goAcc=true;go('abonnement')}else if(pending&&a.draft){a.draft.step=4;save();go('nouveau')}else route()};
+ $('#pf').addEventListener('submit',async e=>{e.preventDefault();
+  const t=telKey($('#p-tel').value),er=$('#p-err'),w=$('#p-wait'),b=$('#p-go');
+  if(t.length!==9){er.textContent='Indiquez le numéro Mobile Money à 9 chiffres, par exemple 06 512 34 78.';return}
+  const opv=$('#pf input[name=op]:checked').value,op=opv==='mtn'?'MTN MoMo':'Airtel Money';
+  b.disabled=true;er.textContent='';
+  if(!CLOUD){
+   w.innerHTML=`<p class="wait">Demande envoyée au ${esc(fmtTel(t))}. Validez le paiement ${op} sur votre téléphone avec votre code secret.</p>`;
+   setTimeout(()=>{const now=Date.now();if(isAcc){const st=Math.max(now,(a.acc&&a.acc.until)||0);a.acc={start:now,until:st+30*864e5}}else a.plan={id:P.id,start:now,until:now+30*864e5,used:0,op};save();done()},1800);return}
+  w.innerHTML=`<p class="wait">Envoi de la demande au ${esc(fmtTel(t))}…</p>`;
+  const r=await fnCall('paiement',{action:'start',plan_id:P.id,operator:opv,msisdn:'242'+t},true);
+  if(r.status===503&&r.body.error==='paiement_inactif'){
+   w.innerHTML=`<p class="wait">Le paiement Mobile Money en ligne ouvre très bientôt. En attendant, écrivez-nous sur <a href="${waLink(`Bonjour, je souhaite activer ${isAcc?'l\'Accompagnement':'la formule '+P.n} (${fmt(P.prix)} FCFA) sur Sala CV. Mon compte : ${a.nom}, ${fmtTel(a.tel)}.`)}" target="_blank" rel="noopener">WhatsApp</a> : nous activons votre formule rapidement.</p>`;b.disabled=false;return}
+  const st=r.body.status;
+  if(st==='paid'){done();return}
+  if(!r.body.payment_id||st==='failed'||st==='cancelled'){w.innerHTML='';er.textContent=r.body.message||r.body.error||'Le paiement n\'a pas pu être lancé. Réessayez dans un instant.';b.disabled=false;return}
+  w.innerHTML=`<p class="wait">Demande envoyée au ${esc(fmtTel(t))}. Validez le paiement ${op} sur votre téléphone avec votre code secret. Cette fenêtre se met à jour toute seule.</p>`;
+  const pid=r.body.payment_id,t0=Date.now();
+  const tick=async()=>{
+   if(Date.now()-t0>240000){if(live()){w.innerHTML='<p class="wait">La confirmation n\'est pas encore arrivée. Si vous avez validé le paiement sur votre téléphone, votre formule s\'activera dans quelques minutes : revenez sur la page Abonnement.</p>';b.disabled=false}return}
+   const s=await fnCall('paiement',{action:'status',payment_id:pid},true),v=s.body.status;
+   if(v==='paid'){if(live())done();else{await cloudPlan(a);toast(okMsg)}return}
+   if(v==='failed'||v==='cancelled'){const m=v==='cancelled'?'Le paiement a été annulé. Vous pouvez réessayer.':'Le paiement n\'a pas abouti. Vérifiez votre solde Mobile Money, puis réessayez.';if(live()){w.innerHTML='';er.textContent=m;b.disabled=false}else toast(m);return}
+   setTimeout(tick,4000);
+  };
+  setTimeout(tick,4000);
  });
  $('#p-tel').focus();
 }
@@ -1596,7 +1754,20 @@ async function pdfImages(lib,opt){
  openDlg('Enregistrez votre CV','<p>Le téléchargement de fichiers n\'est pas disponible dans cette vue. Enregistrez chaque page : clic droit ou appui long sur l\'image, puis « Enregistrer l\'image ».</p>'+imgs.map((s,i)=>`<img src="${s}" alt="Page ${i+1} du CV">`).join(''));
 }
 
-route();
+async function boot(){
+ if(!CLOUD){route();return}
+ app.innerHTML='<div class="gen" aria-live="polite"><div class="sheetmini" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p class="note">Chargement de Sala CV…</p></div>';
+ let user=null;
+ try{const {data}=await sb.auth.getSession();user=data&&data.session?data.session.user:null}catch(e){}
+ if(user){
+  CU=user.id;
+  try{await cloudLoad(user)}
+  catch(e){const c=Object.values(D.accounts).find(x=>x&&x.uid===user.id);if(c){D.session=c.tel;snap(c);toast('Connexion lente : vous voyez les documents enregistrés sur cet appareil.')}else{CU=null;D.session=null}}
+ }else{const c=D.session&&D.accounts[D.session];if(c&&c.uid){delete D.accounts[D.session];D.session=null;localSave()}}
+ sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){const c=D.session&&D.accounts[D.session];if(c&&c.uid){delete D.accounts[D.session];D.session=null;CU=null;SY={};localSave();route()}}});
+ route();
+}
+boot();
 }
 </script>
 </body>
