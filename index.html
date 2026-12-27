@@ -238,6 +238,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)}
 .blk{display:flex;flex-direction:column;gap:10px}
 .blk h2{font-size:20px}
 .xrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,.7fr) minmax(0,.8fr) 44px;gap:8px;align-items:end;padding:12px;border:1px solid var(--line);border-radius:12px}
+.xrow.xf{grid-template-columns:minmax(0,1.6fr) minmax(0,1.3fr) minmax(0,.6fr) 44px;margin-top:10px}
+.fo-h{font-size:1rem;margin:20px 0 2px}
+.blk .xrow.xf+.add,.blk .chk+.add{margin-top:12px}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
 .chk input{width:20px;height:20px;accent-color:var(--btn)}
 .addrow{display:flex;gap:8px}
@@ -520,7 +523,7 @@ body.needc .legal{padding-bottom:140px}
  .ed[data-tab=edit] .view,.ed[data-tab=view] .edit{position:absolute;left:-300vw;top:0;width:100vw;height:0;overflow:hidden;visibility:hidden}
  .view{min-height:70vh}
  .stage{padding:4px 12px 32px}
- .xrow{grid-template-columns:1fr 1fr}
+ .xrow,.xrow.xf{grid-template-columns:1fr 1fr}
  .xrow .f:first-child{grid-column:1/-1}
  .xrow .ic{grid-column:2;justify-self:end}
 }
@@ -850,6 +853,9 @@ function buildCV(w){
  cv.exp=exps.map((e,i)=>({poste:e.poste.trim(),org:e.org.trim(),lieu:'',debut:e.de.trim(),fin:e.a.trim(),desc:pick(P.tasks,i).join('\n')}));
  const fs=(w.fskills||[]).filter(Boolean);
  if(w.diplome.trim()||w.ecole.trim())cv.form=[{diplome:w.diplome.trim(),ecole:w.ecole.trim(),lieu:'',debut:'',fin:w.enCours?'En cours':w.annee.trim(),desc:fs.length?'Compétences acquises : '+fs.join(', '):''}];
+ const autres=(w.forms||[]).filter(f=>(f.diplome||'').trim()||(f.ecole||'').trim()).map(f=>({diplome:f.diplome.trim(),ecole:f.ecole.trim(),lieu:'',debut:'',fin:(f.annee||'').trim(),desc:''}));
+ autres.sort((x,y)=>(yr(y.fin)||0)-(yr(x.fin)||0));
+ cv.form=[...(cv.form||[]),...autres].slice(0,30);
  cv.comp=(w.skills.length?w.skills:P.sk.slice(0,6)).filter(x=>!fs.includes(x)).join(', ');
  if(okPhoto(w.photo))cv.photo=w.photo;
  cv.langues=Object.entries(w.langs).map(([nom,niv])=>({nom,niv}));
@@ -857,7 +863,7 @@ function buildCV(w){
 }
 async function aiRefine(smp,w,cv){
  const P=PROF[w.type];
- const data={profil_type:P.n,poste_vise:w.poste,ville:w.ville,diplome:w.diplome,etablissement:w.ecole,annee:w.enCours?'en cours':w.annee,
+ const data={profil_type:P.n,poste_vise:w.poste,ville:w.ville,diplome:w.diplome,etablissement:w.ecole,annee:w.enCours?'en cours':w.annee,autres_formations:(w.forms||[]).filter(f=>(f.diplome||'').trim()).map(f=>({diplome:f.diplome,etablissement:f.ecole,annee:f.annee})),
   experiences:cv.exp.map(e=>({poste:e.poste,employeur:e.org,debut:e.debut,fin:e.fin})),competences_choisies:w.skills,competences_formation:w.fskills||[],qualites:w.quals,langues:Object.keys(w.langs)};
  const input=`Tu rédiges le contenu d'un CV en français pour un candidat au Congo-Brazzaville. Accorde tout au ${w.sexe==='f'?'féminin':'masculin'}.
 Données du candidat (JSON) :
@@ -974,7 +980,7 @@ const ro=new ResizeObserver(()=>{fitEd();fitHero();fitMinis()});
 function go(r){if(location.hash.slice(1)===r)route();else location.hash=r}
 function renderNav(){
  const a=me(),r=document.body.dataset.view,cur=k=>r===k?' aria-current="page"':'';
- $('#nav').innerHTML=a?`<a class="b t" href="#mes-cv"${cur('mes-cv')}>Mes CV</a><a class="b t" href="#analyse"${cur('analyse')}>Analyser un CV</a><a class="b t" href="#abonnement"${cur('abonnement')}>Abonnement <span class="pill">${credLabel(a)}</span></a><a class="b p" href="#nouveau">Nouveau CV</a><button class="b t" type="button" id="out">Déconnexion</button>`
+ $('#nav').innerHTML=a?`<a class="b t" href="#mes-cv"${cur('mes-cv')}>Mes CV</a><a class="b t" href="#analyse"${cur('analyse')}>Analyser un CV</a>${a.acc&&a.acc.until>Date.now()?(n=>`<a class="b t" href="#mon-accompagnement"${cur('mon-accompagnement')}>Accompagnement <span class="pill">${n} jour${n>1?'s':''}</span></a>`)(Math.max(1,Math.ceil((a.acc.until-Date.now())/864e5))):''}<a class="b t" href="#abonnement"${cur('abonnement')}>Abonnement <span class="pill">${credLabel(a)}</span></a><a class="b p" href="#nouveau">Nouveau CV</a><button class="b t" type="button" id="out">Déconnexion</button>`
  :`<a class="b t" href="#tarifs">Tarifs</a><a class="b t" href="#analyse"${cur('analyse')}>Analyser un CV</a><a class="b t" href="#connexion"${cur('connexion')}>Se connecter</a><a class="b p" href="#connexion" data-up>Créer mon CV</a>`;
  const n=$('#nav'),c=n.querySelector('[aria-current]');if(n.scrollWidth>n.clientWidth){const x=c?c.getBoundingClientRect().right-n.getBoundingClientRect().right+n.scrollLeft:0;n.scrollLeft=c&&x>0?x+16:0}
 }
@@ -1323,12 +1329,12 @@ function vAuth(){
 }
 
 /* ---------- Questionnaire ---------- */
-const newDraft=a=>({step:1,type:'',sexe:'',nom:a.nom||'',poste:'',ville:'Brazzaville',tel:fmtTel(a.tel),email:'',diplome:'',ecole:'',annee:'',enCours:false,exps:[{poste:'',org:'',de:'',a:''}],sansExp:false,skills:[],langs:{'Français':'courant'},quals:[],photo:'',noPhoto:false,fskills:[],fskFor:null,fskSug:[]});
-const STEPS=[['Votre profil','Choisissez le domaine qui vous ressemble le plus : le CV sera construit pour lui.'],['Votre identité','Ces informations et votre photo apparaissent en haut de votre CV.'],['Votre parcours','Votre dernier diplôme et vos expériences, même courtes : stages, petits boulots, bénévolat.'],['Vos compétences et atouts','Senga CV propose des compétences selon votre formation et votre métier : gardez celles qui vous correspondent et ajoutez les vôtres.']];
+const newDraft=a=>({step:1,type:'',sexe:'',nom:a.nom||'',poste:'',ville:'Brazzaville',tel:fmtTel(a.tel),email:'',diplome:'',ecole:'',annee:'',enCours:false,forms:[],exps:[{poste:'',org:'',de:'',a:''}],sansExp:false,skills:[],langs:{'Français':'courant'},quals:[],photo:'',noPhoto:false,fskills:[],fskFor:null,fskSug:[]});
+const STEPS=[['Votre profil','Choisissez le domaine qui vous ressemble le plus : le CV sera construit pour lui.'],['Votre identité','Ces informations et votre photo apparaissent en haut de votre CV.'],['Votre parcours','Votre dernier diplôme, vos autres formations et vos expériences, même courtes : stages, petits boulots, bénévolat.'],['Vos compétences et atouts','Senga CV propose des compétences selon votre formation et votre métier : gardez celles qui vous correspondent et ajoutez les vôtres.']];
 let saveT;
 const saveSoon=()=>{clearTimeout(saveT);saveT=setTimeout(save,400)};
 let lastStep=0;
-function vNew(){lastStep=0;const a=me();if(!a.draft)a.draft=newDraft(a);W=a.draft;if(!Array.isArray(W.exps)||!W.exps.length)W.exps=[{poste:'',org:'',de:'',a:''}];if(!Array.isArray(W.fskills))W.fskills=[];if(!Array.isArray(W.fskSug))W.fskSug=[];if(typeof W.photo!=='string')W.photo='';renderWiz()}
+function vNew(){lastStep=0;const a=me();if(!a.draft)a.draft=newDraft(a);W=a.draft;if(!Array.isArray(W.exps)||!W.exps.length)W.exps=[{poste:'',org:'',de:'',a:''}];if(!Array.isArray(W.fskills))W.fskills=[];if(!Array.isArray(W.forms))W.forms=[];if(!Array.isArray(W.fskSug))W.fskSug=[];if(typeof W.photo!=='string')W.photo='';renderWiz()}
 function fieldW(k,label,ph='',type='text',extra=''){return `<div class="f ${extra}"><label for="w-${k}">${label}</label><input id="w-${k}" data-k="${k}" type="${type}" value="${esc(W[k])}" placeholder="${esc(ph)}" autocomplete="off"></div>`}
 function stepHtml(){
  const P=PROF[W.type]||PROF.diplome,f=W.sexe==='f';
@@ -1337,7 +1343,8 @@ function stepHtml(){
   <div class="g">${fieldW('nom','Prénom et nom','Ex. Merveille Ngoma','text','full')}${fieldW('poste','Poste visé','Ex. '+P.ex.poste,'text','full')}${fieldW('ville','Ville','Ex. Pointe-Noire')}${fieldW('tel','Téléphone','Ex. 06 512 34 78','tel')}${fieldW('email','E-mail (facultatif)','Ex. prenom.nom@email.com','email','full')}</div>
   <div class="blk"><h2>Votre photo</h2><div class="phw${W.photo?' ok':''}"><div class="phb"${W.photo?` style="background-image:url('${W.photo}')"`:''}>${W.photo?'':PERSON}</div><div class="tx">${W.photo?'<b>Photo ajoutée</b><p class="note">Elle sera placée en haut de votre CV.</p>':'<b>Ajoutez une photo pour votre CV</b><p class="note">De face, souriante, sur fond clair, en tenue professionnelle. Une photo prise au téléphone suffit.</p>'}<div class="phrow"><button type="button" class="b ${W.photo?'':'p'}" data-wph>${W.photo?'Changer la photo':'Choisir une photo'}</button>${W.photo?'<button type="button" class="b t" data-wphx>Retirer</button>':''}</div></div></div>
   ${W.photo?'':`<label class="chk"><input type="checkbox" data-c="noPhoto"${W.noPhoto?' checked':''}> Je préfère un CV sans photo</label>`}</div>`;
- if(W.step===3)return `<div class="blk"><h2>Formation</h2><div class="g">${fieldW('diplome','Dernier diplôme','Ex. '+P.ex.dip,'text','full')}${fieldW('ecole','Établissement','Ex. '+P.ex.ecole)}${fieldW('annee','Année d\'obtention','Ex. 2023')}</div><label class="chk"><input type="checkbox" data-c="enCours"${W.enCours?' checked':''}> Je suis encore en formation</label></div>
+ if(W.step===3)return `<div class="blk"><h2>Formation</h2><div class="g">${fieldW('diplome','Dernier diplôme','Ex. '+P.ex.dip,'text','full')}${fieldW('ecole','Établissement','Ex. '+P.ex.ecole)}${fieldW('annee','Année d\'obtention','Ex. 2023')}</div><label class="chk"><input type="checkbox" data-c="enCours"${W.enCours?' checked':''}> Je suis encore en formation</label>
+  ${W.forms.length?'<h3 class="fo-h">Autres formations</h3>':''}${W.forms.map((f,i)=>`<div class="xrow xf"><div class="f"><label for="fo-${i}-diplome">Diplôme ou formation</label><input id="fo-${i}-diplome" data-fo="${i}.diplome" value="${esc(f.diplome)}" placeholder="Ex. Baccalauréat série C"></div><div class="f"><label for="fo-${i}-ecole">Établissement</label><input id="fo-${i}-ecole" data-fo="${i}.ecole" value="${esc(f.ecole)}"></div><div class="f"><label for="fo-${i}-annee">Année</label><input id="fo-${i}-annee" data-fo="${i}.annee" value="${esc(f.annee)}" placeholder="2020" inputmode="numeric"></div><button type="button" class="ic" data-xf="${i}" aria-label="Retirer cette formation" title="Retirer">${ICON.x}</button></div>`).join('')}${W.forms.length<5?'<button type="button" class="add" data-addf>Ajouter une formation</button>':''}</div>
   <div class="blk"><h2>Expériences</h2><label class="chk"><input type="checkbox" data-c="sansExp"${W.sansExp?' checked':''}> Je n'ai pas encore d'expérience professionnelle</label>
   ${W.sansExp?'':W.exps.map((e,i)=>`<div class="xrow"><div class="f"><label for="x-${i}-poste">Poste</label><input id="x-${i}-poste" data-e="${i}.poste" value="${esc(e.poste)}" placeholder="Ex. ${esc(P.ex.poste)}"></div><div class="f"><label for="x-${i}-org">Employeur</label><input id="x-${i}-org" data-e="${i}.org" value="${esc(e.org)}"></div><div class="f"><label for="x-${i}-de">Début</label><input id="x-${i}-de" data-e="${i}.de" value="${esc(e.de)}" placeholder="2022" inputmode="numeric"></div><div class="f"><label for="x-${i}-a">Fin</label><input id="x-${i}-a" data-e="${i}.a" value="${esc(e.a)}" placeholder="Aujourd'hui"></div><button type="button" class="ic" data-x="${i}" aria-label="Retirer cette expérience" title="Retirer">${ICON.x}</button></div>`).join('')+(W.exps.length<4?'<button type="button" class="add" data-addx>Ajouter une expérience</button>':'')}</div>`;
  const custom=W.skills.filter(s=>!P.sk.includes(s));
@@ -1360,6 +1367,7 @@ function renderWiz(){
  fm.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.k){W[t.dataset.k]=t.value;saveSoon()}
   else if(t.dataset.e){const [i,k]=t.dataset.e.split('.');W.exps[+i][k]=t.value;saveSoon()}
+  else if(t.dataset.fo){const [i,k]=t.dataset.fo.split('.');if(W.forms[+i]){W.forms[+i][k]=t.value;saveSoon()}}
  });
  fm.addEventListener('change',e=>{const t=e.target;
   if(t.name==='type'){const old=W.type;W.type=t.value;if(old&&old!==t.value)W.skills=[];saveSoon()}
@@ -1375,6 +1383,8 @@ function renderWiz(){
   if(e.target.closest('[data-back]')){W.step--;saveSoon();renderWiz();scrollTo(0,0)}
   else if(e.target.closest('[data-addx]')){W.exps.push({poste:'',org:'',de:'',a:''});saveSoon();renderWiz();$(`#x-${W.exps.length-1}-poste`)?.focus()}
   else if(e.target.closest('[data-x]')){const i=+e.target.closest('[data-x]').dataset.x;W.exps.splice(i,1);if(!W.exps.length)W.exps.push({poste:'',org:'',de:'',a:''});saveSoon();renderWiz()}
+  else if(e.target.closest('[data-addf]')){W.forms.push({diplome:'',ecole:'',annee:''});saveSoon();renderWiz();$(`#fo-${W.forms.length-1}-diplome`)?.focus()}
+  else if(e.target.closest('[data-xf]')){const i=+e.target.closest('[data-xf]').dataset.xf;W.forms.splice(i,1);saveSoon();renderWiz()}
   else if(e.target.closest('[data-addsk]'))addSkill();
   else if(e.target.closest('[data-addfsk]'))addFSkill();
   else if(e.target.closest('[data-wph]')){phTarget='wiz';$('#ph-in').click()}
