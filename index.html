@@ -108,9 +108,11 @@ main{flex:1;display:flex;flex-direction:column}
 .plan .tag{align-self:flex-start;font-size:13px;font-weight:700;background:var(--tang);color:#0e1433;border-radius:6px;padding:2px 8px}
 .accp{margin-top:20px;max-width:760px;border:1.5px solid var(--line);border-radius:16px;padding:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 28px;background:var(--soft)}
 .accp.cur{border-color:var(--blue)}
-.acc .accq{display:grid;grid-template-columns:minmax(0,1fr) 210px auto;gap:12px 14px;align-items:end;max-width:980px;padding:18px;border-radius:16px;background:var(--soft)}
+.acc .accq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 190px auto;gap:12px 14px;align-items:end;max-width:980px;padding:18px;border-radius:16px;background:var(--soft)}
 .acc .accq .b{min-height:46px}
-@media(max-width:760px){.acc .accq{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:980px){.acc .accq{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:640px){.acc .accq{grid-template-columns:minmax(0,1fr)}}
+.accq .opt{font-weight:500;color:var(--mute)}
 .accfil{max-width:620px;margin:22px 0 4px}
 .accsk{margin:16px 0 6px;padding:18px 20px;border:1.5px solid var(--line);border-radius:16px;max-width:980px}
 .accsk h2,.acch2,.acc2 h2{font-size:22px}
@@ -124,6 +126,8 @@ main{flex:1;display:flex;flex-direction:column}
 .ent{border:1.5px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
 .enth{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .ent h3{font-size:18px}
+.enth .etag+.etag{margin-left:-4px}
+.etag.hit{color:light-dark(#166534,#86efac);border-color:currentColor}
 .etag{flex:none;font-size:12.5px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
 .ents{color:var(--mute);font-size:14.5px}
 .entp,.entm{font-size:14.5px}
@@ -1101,7 +1105,7 @@ function reveal(){
 const plansHtml=(curId,a)=>`<div class="plans">${PLANS.map(P=>{const cur=curId===P.id,inIll=P.pack&&curId==='illimite',out=P.pack&&packOut(a);
  return `<div class="plan${cur?' cur':''}">${cur?`<span class="tag">${P.pack?'Votre pack':'Votre formule'}</span>`:''}<h3>${P.n}</h3><p class="pr">${fmt(P.prix)} FCFA <small>${P.pack?'les '+P.cv+' CV':'par mois'}</small></p><p class="qt">${P.cv===Infinity?'CV illimités':P.cv+' CV, sans limite de durée'}</p><ul>${[P.d,...FEATS,...(P.x||[])].map(f=>`<li>${f}</li>`).join('')}</ul>${inIll?'<button type="button" class="b p wide" disabled>Inclus dans votre formule Illimité</button>':`<button type="button" class="b ${P.id==='illimite'?'o':'p'} wide" data-plan="${P.id}">${P.pack?(cur?'Ajouter '+P.cv+' CV':out?'Reprendre un pack':'Choisir '+P.n):(cur?'Renouveler':'Choisir '+P.n)}</button>`}</div>`}).join('')}</div>`;
 const ACCOMP={id:'accompagnement',n:'Accompagnement',prix:1500};
-const ACCPTS=['Où postuler : les entreprises qui recrutent dans votre filière, avec leurs contacts','Les compétences à mettre en avant selon l\'entreprise et le poste visés'];
+const ACCPTS=['Où postuler : 127 entreprises du Congo-Brazzaville, filtrées selon votre domaine d\'études et le poste que vous souhaitez','Leurs contacts quand ils sont publiés : e-mail, numéro de téléphone et page pour postuler en ligne','Les compétences à mettre en avant selon l\'entreprise et le poste visés'];
 const accHtml=act=>`<div class="accp${act?' cur':''}"><div>${act?'<span class="tag">Votre accompagnement</span>':''}<h3>Accompagnement emploi et stage</h3><p class="pr">${fmt(ACCOMP.prix)} FCFA <small>par mois</small></p><p class="acc-d">Pour les étudiants qui cherchent un stage (L1, L2, ou PFE en L3) et pour les diplômés qui cherchent un premier emploi ou un stage rémunéré.</p></div><ul>${ACCPTS.map(x=>`<li>${x}</li>`).join('')}</ul><div class="acc-f"><button type="button" class="b p wide" data-plan="accompagnement">${act?'Prolonger d\'un mois':'Choisir l\'accompagnement'}</button><p class="note">Se combine avec les formules CV. Nous vous aidons à chercher : nous ne pouvons pas garantir l'obtention d'un stage ou d'un emploi.</p></div></div>`;
 /* ---------- Accompagnement : où postuler ---------- */
 const FIL=[
@@ -1140,6 +1144,7 @@ function skillsOf(fs){const out=[];for(const i of fs)for(const s of FIL[i].s.sli
 function skillCheck(text,fs){const t=nrm(text),have=[],miss=[];for(const s of skillsOf(fs))(s[1].split('|').some(k=>hasKw(t,k))?have:miss).push(s[0]);return {fils:fs,have,miss}}
 let ENT=null,entP=null,anTarget=null,anCur=null;
 const ENT_EMBED=null;
+const ENT_N=127;
 const accOn=a=>!!(a&&a.acc&&a.acc.until>Date.now());
 function loadEnt(){
  if(ENT)return Promise.resolve(ENT);
@@ -1153,60 +1158,65 @@ function loadEnt(){
 }
 const VILLES=[['','Tout le Congo'],['brazzaville','Brazzaville'],['pointe-noire','Pointe-Noire'],['autre','Ailleurs au Congo']];
 function inVille(e,v){if(!v)return true;const t=nrm(e.v);if(/tout le pays|^congo$|zones economiques/.test(t))return true;if(v==='autre')return !/^(brazzaville|pointe-noire)(, (brazzaville|pointe-noire))?$/.test(t);return t.includes(v)}
-function entFor(q,fs,v){
- const words=nrm(q).split(/[^a-z0-9]+/).filter(w=>w.length>3&&!['licence','master','dans','pour','avec','etudes','etudiant','stage','emploi','poste','niveau'].includes(w));
+const STOPW=['licence','master','dans','pour','avec','etudes','etudiant','etudiante','stage','emploi','poste','niveau','professionnelle','professionnel'];
+const GENW=['technicien','technicienne','ingenieur','agent','charge','chargee','assistant','assistante','responsable','junior','senior','stagiaire','chef','operateur','conseiller','conseillere'];
+const wordsOf=t=>nrm(t).split(/[^a-z0-9]+/).filter(w=>w.length>3&&!STOPW.includes(w));
+function entFor(q,p,fs,v){
+ const dw=wordsOf(q),pa=wordsOf(p),pw=pa.filter(w=>!GENW.includes(w)).length?pa.filter(w=>!GENW.includes(w)):pa;
  return (ENT||[]).filter(e=>e.f.some(i=>fs.includes(i))&&inVille(e,v)).map(e=>{
-  const txt=nrm(e.m+' '+e.s);let sc=e.f.filter(i=>fs.includes(i)).length*4+words.filter(w=>txt.includes(w.slice(0,6))).length*3;
-  if(e.e||e.r)sc+=3;else if(e.e2||e.t)sc+=1;if(e.ok)sc+=1;return [sc,e]}).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+  const txt=nrm(e.m+' '+e.s),hit=pw.length>0&&pw.some(w=>txt.includes(w.slice(0,6)));
+  let sc=e.f.filter(i=>fs.includes(i)).length*4+dw.filter(w=>txt.includes(w.slice(0,6))).length*2+(hit?8:0);
+  if(e.e||e.r)sc+=3;else if(e.e2||e.t)sc+=1;if(e.ok)sc+=1;return [sc,e,hit]}).sort((a,b)=>b[0]-a[0]).map(x=>[x[1],x[2]]);
 }
 const firstMail=s=>(String(s||'').match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/)||[''])[0];
 const telHref=s=>{const m=String(s||'').match(/\+?242[\d\s]{9,14}/);return m?'tel:'+m[0].replace(/\s/g,''):''};
-function entCard(e){
+function entCard([e,hit]){
  const rows=[];
  if(e.e)rows.push(['E-mail RH',`<a href="mailto:${esc(e.e)}">${esc(e.e)}</a>${e.eo?' <span class="ewarn">adresse non officielle, à vérifier</span>':''}`]);
  if(e.e2){const m=firstMail(e.e2);rows.push([e.e?'Autre e-mail':'E-mail',m?`<a href="mailto:${esc(m)}">${esc(e.e2)}</a>`:esc(e.e2)])}
  if(e.t){const h=telHref(e.t);rows.push(['Téléphone',h?`<a href="${h}">${esc(e.t)}</a>`:esc(e.t)])}
  if(e.r)rows.push(['Candidature',`<a href="${esc(e.r)}" target="_blank" rel="noopener">Postuler en ligne</a>`]);
  if(e.w)rows.push(['Site',`<a href="${esc(e.w)}" target="_blank" rel="noopener">${esc(shortUrl(e.w).split('/')[0])}</a>${e.wn?` <span class="ewarn">${esc(e.wn)}</span>`:''}`]);
- return `<li class="ent"><div class="enth"><h3>${esc(e.n)}</h3>${e.ok?'':'<span class="etag">Info à confirmer</span>'}</div><p class="ents">${esc([e.s,e.v].filter(Boolean).join(', '))}</p>${e.p?`<p class="entp">${esc(e.p)}</p>`:''}${e.m?`<p class="entm"><b>Métiers :</b> ${esc(e.m)}</p>`:''}${rows.length?`<dl>${rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl>`:'<p class="entm">Aucun contact publié : déposez votre CV directement à l\'accueil de l\'entreprise.</p>'}</li>`;
+ return `<li class="ent"><div class="enth"><h3>${esc(e.n)}</h3>${hit?'<span class="etag hit">Proche de votre poste</span>':''}${e.ok?'':'<span class="etag">Info à confirmer</span>'}</div><p class="ents">${esc([e.s,e.v].filter(Boolean).join(', '))}</p>${e.p?`<p class="entp">${esc(e.p)}</p>`:''}${e.m?`<p class="entm"><b>Métiers :</b> ${esc(e.m)}</p>`:''}${rows.length?`<dl>${rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl>`:'<p class="entm">Aucun contact publié : déposez votre CV directement à l\'accueil de l\'entreprise.</p>'}</li>`;
 }
 let accShow=12;
 function vAcc(){
  const a=me();
  if(!accOn(a)){app.innerHTML=`<section class="wrap page"><h1>Mon accompagnement</h1><p class="sub">L'Accompagnement vous montre les entreprises du Congo-Brazzaville où postuler selon votre filière, avec leurs contacts, puis analyse votre CV.</p>${accHtml(false)}</section>`;return}
- const Q=a.accQ||{q:'',v:'',f:null};
- app.innerHTML=`<section class="wrap page acc"><h1>Mon accompagnement</h1><p class="sub">Actif jusqu'au ${day(a.acc.until)}. Dites-nous ce que vous étudiez ou le poste que vous cherchez : Sala CV vous montre où postuler, puis analyse votre CV.</p>
-  <form id="accf" class="accq" novalidate><div class="f accq-q"><label for="acc-q">Votre domaine d'études ou le poste visé</label><input id="acc-q" value="${esc(Q.q)}" placeholder="Par exemple : licence en réseaux et télécoms, comptable, infirmière" autocomplete="off"></div>
+ const Q=Object.assign({q:'',p:'',v:'',f:null},a.accQ||{});
+ app.innerHTML=`<section class="wrap page acc"><h1>Mon accompagnement</h1><p class="sub">Actif jusqu'au ${day(a.acc.until)}. Indiquez votre domaine d'études et le poste que vous souhaitez : Sala CV choisit, parmi ${ENT_N} entreprises du Congo-Brazzaville, celles où postuler, avec leurs contacts. Puis il analyse votre CV.</p>
+  <form id="accf" class="accq" novalidate><div class="f"><label for="acc-q">Votre domaine d'études</label><input id="acc-q" value="${esc(Q.q)}" placeholder="Par exemple : licence en réseaux et télécoms" autocomplete="off"></div>
+  <div class="f"><label for="acc-p">Poste souhaité</label><input id="acc-p" value="${esc(Q.p)}" placeholder="Facultatif, par exemple : technicien réseau" autocomplete="off"></div>
   <div class="f"><label for="acc-v">Ville</label><select id="acc-v">${VILLES.map(x=>`<option value="${x[0]}"${Q.v===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></div>
   <button class="b p" id="acc-go">Trouver où postuler</button></form>
   <p class="err" id="acc-err" role="alert"></p>
   <div id="accres" aria-live="polite"></div>
   <section class="acc2" aria-labelledby="acc2-h"><h2 id="acc2-h">Faites analyser votre CV</h2><p>Déposez votre CV : Sala CV lui donne une note sur 10, liste ses défauts et vérifie qu'il met en avant les compétences attendues dans votre filière.</p><button type="button" class="b o" id="acc-cv">Déposer mon CV pour l'analyse</button></section></section>`;
  const run=(fs)=>{
-  const q=$('#acc-q').value.trim(),v=$('#acc-v').value,er=$('#acc-err'),res=$('#accres');er.textContent='';
-  if(!fs){if(!q){er.textContent='Indiquez votre domaine d\'études ou le poste que vous cherchez.';$('#acc-q').focus();return}fs=filOf(q)}
-  a.accQ={q,v,f:fs.length?fs:null};save();accShow=12;
+  const q=$('#acc-q').value.trim(),pst=$('#acc-p').value.trim(),v=$('#acc-v').value,er=$('#acc-err'),res=$('#accres');er.textContent='';
+  if(!fs){if(!q&&!pst){er.textContent='Indiquez votre domaine d\'études ou le poste que vous souhaitez.';$('#acc-q').focus();return}fs=filOf(q);if(!fs.length)fs=filOf(pst)}
+  a.accQ={q,p:pst,v,f:fs.length?fs:null};save();accShow=12;
   res.innerHTML='<p class="note">Recherche des entreprises…</p>';
   loadEnt().then(()=>{
    if(!ENT||!ENT.length){res.innerHTML=`<div class="status"><p><b>La liste des entreprises n'est pas disponible ici.</b></p><p>${DEMO?'Dans la version de démonstration, la liste est réservée à la version en ligne.':'Rechargez la page. Si le problème continue, écrivez-nous sur WhatsApp.'}</p></div>`;return}
-   paintRes(q,fs,v)}).catch(()=>{res.innerHTML='<div class="status"><p><b>La liste n\'a pas pu être chargée.</b></p><p>Vérifiez votre connexion, puis réessayez.</p></div>'});
+   paintRes(q,pst,fs,v)}).catch(()=>{res.innerHTML='<div class="status"><p><b>La liste n\'a pas pu être chargée.</b></p><p>Vérifiez votre connexion, puis réessayez.</p></div>'});
  };
- const paintRes=(q,fs,v)=>{
+ const paintRes=(q,pst,fs,v)=>{
   const res=$('#accres');
   const pick=`<div class="f accfil"><label for="acc-f">${fs.length?'Filière retenue':'Choisissez votre filière'}</label><select id="acc-f"><option value="">${fs.length?fs.map(i=>FIL[i].n).join(' + '):'Choisir…'}</option>${FIL.map((f,i)=>`<option value="${i}">${esc(f.n)}</option>`).join('')}</select></div>`;
   if(!fs.length){res.innerHTML=`<div class="status"><p><b>Nous n'avons pas reconnu votre domaine.</b></p><p>Choisissez votre filière dans la liste.</p></div>${pick}`;bindPick();return}
-  const L=entFor(q,fs,v),sk=skillsOf(fs);
+  const L=entFor(q,pst,fs,v),sk=skillsOf(fs),nh=L.filter(x=>x[1]).length;
   res.innerHTML=`${pick}<div class="accsk"><h2>Compétences à mettre en avant</h2><p class="note">Les recruteurs de ${fs.length>1?'ces filières':'cette filière'} les cherchent en premier : citez celles que vous maîtrisez dans votre CV, avec un exemple concret.</p><ul class="skl">${sk.map(s=>`<li>${esc(s[0])}</li>`).join('')}</ul></div>
-   <h2 class="acch2">Où postuler <span class="n">${L.length} entreprise${L.length>1?'s':''}</span></h2>
+   <h2 class="acch2">Où postuler <span class="n">${L.length} entreprise${L.length>1?'s':''}</span></h2>${pst&&nh?`<p class="note" style="margin:-4px 0 12px">${nh} recrute${nh>1?'nt':''} des profils proches de « ${esc(pst)} » : ${nh>1?'elles sont':'elle est'} en tête de liste.</p>`:''}
    ${L.length?`<ul class="entl">${L.slice(0,accShow).map(entCard).join('')}</ul>${L.length>accShow?`<button type="button" class="b wide" id="acc-more">Voir ${Math.min(12,L.length-accShow)} entreprises de plus</button>`:''}`:`<div class="status"><p><b>Aucune entreprise de cette filière dans cette ville.</b></p><p>Essayez « Tout le Congo ».</p></div>`}
    <p class="note accsrc">Contacts publiés par les entreprises ou relevés dans des annuaires publics. Ils peuvent changer : vérifiez-les avant d'envoyer votre candidature. Sala CV n'est lié à aucune de ces entreprises.</p>`;
   bindPick();
-  $('#acc-more')?.addEventListener('click',()=>{accShow+=12;paintRes(q,fs,v)});
+  $('#acc-more')?.addEventListener('click',()=>{accShow+=12;paintRes(q,pst,fs,v)});
  };
  const bindPick=()=>$('#acc-f')?.addEventListener('change',e=>{if(e.target.value!=='')run([+e.target.value])});
  $('#accf').addEventListener('submit',e=>{e.preventDefault();run()});
- $('#acc-cv').addEventListener('click',()=>{const q=$('#acc-q').value.trim(),fs=(a.accQ&&a.accQ.f)||filOf(q);anTarget={q,fs};go('analyse')});
- if(Q.q)run(Q.f||null);
+ $('#acc-cv').addEventListener('click',()=>{const q=$('#acc-q').value.trim(),pst=$('#acc-p').value.trim(),fs=(a.accQ&&a.accQ.f)||filOf(q+' '+pst);anTarget={q:pst||q,fs};go('analyse')});
+ if(Q.q||Q.p)run(Q.f||null);
 }
 const cibleHtml=c=>`<section class="rb cible"><h3>Compétences attendues dans votre filière</h3><p class="note" style="margin:-4px 0 10px">${esc(c.fils.map(i=>FIL[i].n).join(' ; '))}</p>${c.have.length?`<p class="note">Déjà dans votre CV :</p><ul class="skl ok">${c.have.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:''}${c.miss.length?`<p class="note">À ajouter si vous les maîtrisez, avec un exemple concret :</p><ul class="skl">${c.miss.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:'<p>Votre CV met déjà en avant toutes les compétences clés de votre filière.</p>'}</section>`;
 
@@ -1242,7 +1252,7 @@ function vHome(){
   <ul class="profs">${Object.values(PROF).map((p,i)=>`<li class="rv" style="--d:${(i*.045).toFixed(3)}s"><b>${p.n}</b><span>${p.d}</span></li>`).join('')}</ul></div></section>
  <section class="band soft anband"><div class="wrap"><div><h2 class="rv">Vous avez déjà un CV ?</h2><p class="sub rv" style="--d:.08s">Faites-le analyser gratuitement. Sala CV repère ses défauts, vous dit quoi améliorer en priorité et lui donne une note sur 10.</p><a class="b o rv" style="--d:.16s" href="#analyse">Analyser mon CV</a></div>
   <div class="anvis rv" style="--d:.2s" aria-hidden="true"><div class="ring"><div><b>7,5</b><span>/10</span></div></div><ul><li style="--k:#16a34a">Points forts</li><li style="--k:#c2410c">Défauts</li><li style="--k:#1d3fd1">À améliorer</li></ul></div></div></section>
- <section class="band" id="tarifs"><div class="wrap"><h2 class="rv">Tarifs</h2><p class="sub rv" style="--d:.08s">Sans engagement. Essentiel est un pack de 3 CV sans date limite : quand vos 3 CV sont faits, vous reprenez un pack. Illimité donne des CV et des lettres de motivation sans limite pendant 30 jours. Les modifications et téléchargements sont toujours illimités. L'Accompagnement vous montre les entreprises où postuler selon votre filière, avec leurs contacts.</p>${plansHtml(null)}${accHtml(false)}</div></section>
+ <section class="band" id="tarifs"><div class="wrap"><h2 class="rv">Tarifs</h2><p class="sub rv" style="--d:.08s">Sans engagement. Essentiel est un pack de 3 CV sans date limite : quand vos 3 CV sont faits, vous reprenez un pack. Illimité donne des CV et des lettres de motivation sans limite pendant 30 jours. Les modifications et téléchargements sont toujours illimités. L'Accompagnement vous montre, parmi 127 entreprises du Congo-Brazzaville, celles où postuler selon votre domaine d'études et le poste souhaité, avec leurs contacts.</p>${plansHtml(null)}${accHtml(false)}</div></section>
  ${footerHtml()}`;
  heroPaint(0,'first');
  $$('[data-hx]',app).forEach(b=>b.addEventListener('click',()=>{clearInterval(heroT);heroT=null;heroPaint(+b.dataset.hx,true)}));

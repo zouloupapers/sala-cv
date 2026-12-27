@@ -16,7 +16,7 @@ L'utilisateur choisit son métier, répond à quatre étapes de questions (ident
 - Export PDF et copie du texte
 - Analyse de CV gratuite : l'utilisateur dépose son CV (PDF, Word .docx ou texte collé) ou choisit un de ses CV Sala CV, et reçoit une note sur 10, ses points forts, ses défauts, les améliorations prioritaires et un bilan par rubrique
 - Formules en FCFA : Essentiel 1 000 FCFA, un pack de 3 CV sans limite de durée (quand les 3 CV sont faits, on reprend un pack ; plusieurs packs s'additionnent) ; Illimité 5 000 FCFA pour 30 jours (CV et lettres illimités)
-- Accompagnement emploi et stage : 1 500 FCFA / 30 jours. Page « Mon accompagnement » : la personne indique sa filière ou le poste visé, le site propose les entreprises du Congo-Brazzaville où postuler (127 entreprises, 22 filières) avec leurs contacts, les compétences à mettre en avant, puis l'analyse de son CV avec les compétences attendues trouvées ou manquantes. Se cumule avec une formule CV ; un nouveau paiement prolonge la période en cours
+- Accompagnement emploi et stage : 1 500 FCFA / 30 jours. Page « Mon accompagnement » : la personne indique son domaine d'études et le poste souhaité (facultatif), le site propose les entreprises du Congo-Brazzaville où postuler (127 entreprises, 22 filières) avec leurs contacts, les compétences à mettre en avant, puis l'analyse de son CV avec les compétences attendues trouvées ou manquantes. Se cumule avec une formule CV ; un nouveau paiement prolonge la période en cours
 - Paiement MTN MoMo et Airtel Money par OpenPay, confirmé côté serveur
 - Pages Conditions d'utilisation, Politique de confidentialité et Politique cookies
 - Animations, désactivées automatiquement si l'appareil demande moins d'animations
