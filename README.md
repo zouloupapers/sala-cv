@@ -16,6 +16,7 @@ L'utilisateur choisit son métier, répond à quatre étapes de questions (ident
 - Export PDF et copie du texte
 - Analyse de CV gratuite : l'utilisateur dépose son CV (PDF, Word .docx ou texte collé) ou choisit un de ses CV Sala CV, et reçoit une note sur 10, ses points forts, ses défauts, les améliorations prioritaires et un bilan par rubrique
 - Formules en FCFA : Essentiel 1 000 FCFA, un pack de 3 CV sans limite de durée (quand les 3 CV sont faits, on reprend un pack ; plusieurs packs s'additionnent) ; Illimité 5 000 FCFA pour 30 jours (CV et lettres illimités)
+- CV d'essai gratuit : sans formule, on peut générer un CV d'essai, avec le filigrane « CV d'essai – Sala CV » sur l'aperçu et le PDF, et la copie du texte bloquée. Un seul par compte. Le bouton « Débloquer » utilise une demande de la formule (ou mène au paiement, puis débloque le CV tout de suite) et retire le filigrane
 - Accompagnement emploi et stage : 1 500 FCFA / 30 jours. Page « Mon accompagnement » : la personne indique son domaine d'études et le poste souhaité (facultatif), le site propose les entreprises du Congo-Brazzaville où postuler (127 entreprises, 22 filières) avec leurs contacts, les compétences à mettre en avant, puis l'analyse de son CV avec les compétences attendues trouvées ou manquantes. Se cumule avec une formule CV ; un nouveau paiement prolonge la période en cours
 - Paiement MTN MoMo et Airtel Money par OpenPay, confirmé côté serveur
 - Pages Conditions d'utilisation, Politique de confidentialité et Politique cookies
@@ -43,7 +44,7 @@ Projet Supabase **sala-cv** (région Paris, eu-west-3), adresse de l'API : `http
 | `plans` | Formules CV : Essentiel (1 000 FCFA, pack de 3 CV, `duree_jours` vide = sans limite de durée), Illimité (5 000 FCFA / 30 jours) ; formule `accompagnement` (1 500 FCFA / 30 jours, catégorie `accompagnement`) |
 | `profiles` | Un profil par compte : nom, téléphone (+242…), version des conditions acceptée |
 | `consents` | Historique des acceptations des conditions |
-| `cvs` | Les CV (contenu complet en JSON, même format que le site) |
+| `cvs` | Les CV (contenu complet en JSON, même format que le site). `data.essai = true` : CV d'essai avec filigrane ; un déclencheur empêche de retirer le filigrane sans passer par `unlock_cv()` et refuse un 2e CV d'essai |
 | `entreprises` | Les 127 entreprises de l'Accompagnement (filières, contacts, page recrutement). Lisible seulement avec un Accompagnement en cours (RLS, fonction `has_accompagnement()`) |
 | `letters` | Les lettres de motivation, liées à un CV ou sans CV |
 | `drafts` | Le questionnaire en cours de chaque utilisateur |
@@ -56,6 +57,7 @@ Fonctions appelables par le site (`supabase.rpc(...)`) :
 - `my_subscription()` : formule CV active et demandes restantes
 - `my_subscriptions()` : toutes les formules actives (CV et accompagnement), plus le dernier pack terminé (`actif = false`)
 - `use_cv_credit()` : décompte une demande avant de générer un CV (refuse s'il n'en reste plus)
+- `unlock_cv(id_cv)` : débloque un CV d'essai en utilisant une demande de la formule (refuse s'il n'en reste plus) et retire le filigrane
 - `can_write_letters()` : vrai si la formule inclut les lettres
 - `request_payment(formule, opérateur, numéro)` : crée un paiement en attente ; le montant vient de la base, pas du navigateur ; 3 paiements en attente au plus, annulés après 30 minutes
 - `confirm_payment(id_paiement)` et `fail_payment(...)` : réservées au serveur (clé service_role) ; la confirmation active l'abonnement, ou prolonge l'accompagnement en cours

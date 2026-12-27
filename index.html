@@ -111,6 +111,11 @@ main{flex:1;display:flex;flex-direction:column}
 .plan .tag{align-self:flex-start;font-size:13px;font-weight:700;background:var(--tang);color:#0e1433;border-radius:6px;padding:2px 8px}
 .accp{margin-top:20px;max-width:760px;border:1.5px solid var(--line);border-radius:16px;padding:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 28px;background:var(--soft)}
 .accp.cur{border-color:var(--blue)}
+.cv.essai{position:relative}
+.cv .wm{position:absolute;inset:0;z-index:20;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27400%27%20height%3D%27250%27%3E%3Ctext%20x%3D%27200%27%20y%3D%27140%27%20text-anchor%3D%27middle%27%20transform%3D%27rotate%28-30%20200%20125%29%27%20font-family%3D%27Arial%2CHelvetica%2Csans-serif%27%20font-size%3D%2731%27%20font-weight%3D%27700%27%20letter-spacing%3D%273%27%20fill%3D%27rgba%2838%2C48%2C66%2C0.17%29%27%3ECV%20D%26%238217%3BESSAI%20%26%238211%3B%20SALA%20CV%3C%2Ftext%3E%3C%2Fsvg%3E");background-repeat:repeat;background-size:400px 250px;background-position:0 30px}
+.essai-b{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;background:light-dark(#fff4e8,#3a2414);border-bottom:1px solid var(--line)}
+.essai-b p{flex:1;min-width:240px;font-size:15px}
+.cvs .essai-tag{display:inline-block;margin-top:2px;width:max-content;font-size:12.5px;font-weight:700;color:light-dark(#9a3412,#fdba74);border:1px solid currentColor;border-radius:6px;padding:0 7px}
 .acc .accq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 190px auto;gap:12px 14px;align-items:end;max-width:980px;padding:18px;border-radius:16px;background:var(--soft)}
 .acc .accq .b{min-height:46px}
 @media(max-width:980px){.acc .accq{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
@@ -811,7 +816,7 @@ function cleanCV(o){
  b.order=Array.isArray(o.order)&&o.order[0]==='form'?['form','exp']:['exp','form'];
  b.photo=typeof o.photo==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(o.photo)?o.photo:'';
  const arr=(a,mk)=>Array.isArray(a)?a.slice(0,30).map(x=>{const n=mk();for(const k in n)n[k]=str(x&&x[k]);return n}):[];
- b.exp=arr(o.exp,MK.exp);b.form=arr(o.form,MK.form);b.proj=arr(o.proj,MK.proj);
+ b.exp=arr(o.exp,MK.exp);b.form=arr(o.form,MK.form);b.proj=arr(o.proj,MK.proj);if(o.essai===true)b.essai=true;
  if(!b.linkedin&&/linkedin\.com/i.test(b.lien)){b.linkedin=b.lien;b.lien=''}else if(!b.github&&/github\.com/i.test(b.lien)){b.github=b.lien;b.lien=''}
  b.langues=Array.isArray(o.langues)?o.langues.slice(0,20).map(x=>({nom:str(x&&x.nom),niv:LV.some(l=>l[0]===(x&&x.niv))?x.niv:'inter'})):[];
  return b;
@@ -905,7 +910,7 @@ const T={
  epu(d){const p=parts(d),c=contacts(d),sk=items(d.comp),lg=langs(d),it=d.interets.trim();
   return `<div class="pb hd"><div class="nm">${photo(d)}<div>${head(d)}</div></div>${c.length?`<div class="cl">${c.map(x=>`<p>${cval(x)}</p>`).join('')}</div>`:''}</div>${secB('Profil',p.profil)}${mainS(d,p,secB)}${secB('Projets réalisés',p.proj)}${secB('Compétences',sk.length?[`<p>${sk.map(esc).join(', ')}</p>`]:[])}${secB('Langues',lg.length?[lg.map(l=>`<p><b>${esc(l.nom)}</b> : ${lc(lvl(l.niv)[1])}</p>`).join('')]:[])}${secB('Certifications',p.cert)}${secB("Centres d'intérêt",it?[`<p>${esc(it)}</p>`]:[])}`}
 };
-function paintCV(el,d){el.className=`cv t-${d.tpl}${d.cmp?' cmp':''}`;el.style.setProperty('--a',d.acc);el.innerHTML=T[d.tpl](d)}
+function paintCV(el,d){el.className=`cv t-${d.tpl}${d.cmp?' cmp':''}${d.essai?' essai':''}`;el.style.setProperty('--a',d.acc);el.innerHTML=T[d.tpl](d)+(d.essai?'<div class="wm" aria-hidden="true"></div>':'')}
 function topOf(el,root){let t=0;while(el&&el!==root){t+=el.offsetTop;el=el.offsetParent}return t}
 function paginate(cv){
  cv.style.height='auto';
@@ -979,7 +984,7 @@ $('#nav').addEventListener('click',e=>{
  if((up||inn)&&location.hash==='#connexion')setTimeout(route);
 });
 /* ---------- Acceptation des conditions ---------- */
-const CKEY='salacv-consent',CV_VER='2026-12-27';
+const CKEY='salacv-consent',CV_VER='2026-12-27.2';
 let consentMem=null;
 function hasConsent(){if(consentMem&&consentMem.v===CV_VER)return true;try{const c=JSON.parse(localStorage.getItem(CKEY)||'null');return !!(c&&c.v===CV_VER)}catch(e){return false}}
 function giveConsent(){const c={v:CV_VER,at:Date.now()};consentMem=c;if(CLOUD&&me())sb.rpc('accept_terms',{p_version:CV_VER}).then(()=>{},()=>{});try{localStorage.setItem(CKEY,JSON.stringify(c))}catch(e){}
@@ -1044,7 +1049,7 @@ function legalPages(){
   ['editeur','Qui édite Sala CV',`<p>Sala CV est un service en ligne édité par Esika Net, agence digitale basée à Brazzaville (République du Congo).</p><ul><li>Contact : ${MAIL}, WhatsApp ${WA}</li><li>Site : <a href="https://esikanet.netlify.app">esikanet.netlify.app</a></li><li>Immatriculation au RCCM : à compléter</li><li>Adresse du siège : à compléter</li></ul>`],
   ['accept','Acceptation des conditions',`<p>Ces conditions s'appliquent à toute personne qui utilise Sala CV. En créant un compte ou en payant une formule, vous les acceptez. Si vous n'êtes pas d'accord, n'utilisez pas le service.</p>`],
   ['compte','Votre compte',`<ul><li>Le compte est personnel. Il se crée avec votre numéro de téléphone et un mot de passe de 6 caractères au moins.</li><li>Vous devez donner des informations exactes et garder votre mot de passe secret. Toute action faite depuis votre compte est considérée comme faite par vous.</li><li>Le service s'adresse aux personnes de 18 ans et plus ; une personne mineure doit avoir l'accord d'un parent ou d'un tuteur.</li><li>Si vous pensez que quelqu'un utilise votre compte, prévenez-nous sans attendre.</li></ul>`],
-  ['formules','Formules, prix et paiement',`<table><thead><tr><th>Formule</th><th>Prix</th><th>Ce qui est compris</th></tr></thead><tbody><tr><td>${E.n}</td><td>${fmt(E.prix)} FCFA le pack</td><td>${E.cv} demandes de CV, sans limite de durée</td></tr><tr><td>${I.n}</td><td>${fmt(I.prix)} FCFA pour 30 jours</td><td>CV et lettres de motivation illimités</td></tr><tr><td>${ACCOMP.n}</td><td>${fmt(ACCOMP.prix)} FCFA pour 30 jours</td><td>Accompagnement emploi et stage : entreprises où postuler selon votre filière, avec leurs contacts, et compétences à mettre en avant</td></tr></tbody></table><ul><li>Une demande correspond à un CV généré à partir du questionnaire. Modifier, copier ou télécharger un CV déjà créé ne consomme pas de demande.</li><li>Les prix sont indiqués en francs CFA (XAF). Le paiement se fait par MTN MoMo ou Airtel Money ; vous le validez sur votre téléphone avec votre code secret.</li><li>La formule est active dès la confirmation du paiement : le pack Essentiel jusqu'à ce que ses ${E.cv} demandes soient utilisées, Illimité et l'Accompagnement pendant 30 jours. Rien ne se renouvelle automatiquement : vous choisissez de reprendre ou non.</li><li>Les demandes du pack Essentiel n'expirent pas. Quand elles sont toutes utilisées, il faut reprendre un pack pour générer de nouveaux CV. Plusieurs packs s'additionnent.</li><li>Une formule activée n'est pas remboursable, sauf si le service n'a pas pu être fourni à cause d'un problème de notre côté. En cas de double paiement ou d'erreur de débit, contactez-nous dans les 7 jours avec la référence de la transaction : nous remboursons le montant payé en trop.</li><li>À la fin d'une formule ou d'un pack, les CV et lettres déjà créés restent consultables, modifiables et téléchargeables.</li><li>L'Accompagnement est une aide à la recherche de stage ou d'emploi : une liste d'entreprises du Congo-Brazzaville adaptée à votre filière, avec les contacts qu'elles publient, les compétences à mettre en avant et l'analyse de votre CV. Les contacts viennent des sites des entreprises et d'annuaires publics : certains sont à vérifier, et Sala CV n'est lié à aucune de ces entreprises. Il ne garantit pas l'obtention d'un stage ou d'un emploi, qui dépend des employeurs. Il ne comprend pas de demande de CV et se combine avec les formules CV.</li><li>Reprendre l'Accompagnement avant la fin de la période en cours la prolonge de 30 jours.</li></ul>`],
+  ['formules','Formules, prix et paiement',`<table><thead><tr><th>Formule</th><th>Prix</th><th>Ce qui est compris</th></tr></thead><tbody><tr><td>${E.n}</td><td>${fmt(E.prix)} FCFA le pack</td><td>${E.cv} demandes de CV, sans limite de durée</td></tr><tr><td>${I.n}</td><td>${fmt(I.prix)} FCFA pour 30 jours</td><td>CV et lettres de motivation illimités</td></tr><tr><td>${ACCOMP.n}</td><td>${fmt(ACCOMP.prix)} FCFA pour 30 jours</td><td>Accompagnement emploi et stage : entreprises où postuler selon votre filière, avec leurs contacts, et compétences à mettre en avant</td></tr></tbody></table><ul><li>Une demande correspond à un CV généré à partir du questionnaire. Modifier, copier ou télécharger un CV déjà créé ne consomme pas de demande.</li><li>Les prix sont indiqués en francs CFA (XAF). Le paiement se fait par MTN MoMo ou Airtel Money ; vous le validez sur votre téléphone avec votre code secret.</li><li>La formule est active dès la confirmation du paiement : le pack Essentiel jusqu'à ce que ses ${E.cv} demandes soient utilisées, Illimité et l'Accompagnement pendant 30 jours. Rien ne se renouvelle automatiquement : vous choisissez de reprendre ou non.</li><li>Les demandes du pack Essentiel n'expirent pas. Quand elles sont toutes utilisées, il faut reprendre un pack pour générer de nouveaux CV. Plusieurs packs s'additionnent.</li><li>Sans formule, vous pouvez créer un CV d'essai gratuit. Il porte le filigrane « CV d'essai » ; le débloquer utilise une demande de votre formule.</li><li>Une formule activée n'est pas remboursable, sauf si le service n'a pas pu être fourni à cause d'un problème de notre côté. En cas de double paiement ou d'erreur de débit, contactez-nous dans les 7 jours avec la référence de la transaction : nous remboursons le montant payé en trop.</li><li>À la fin d'une formule ou d'un pack, les CV et lettres déjà créés restent consultables, modifiables et téléchargeables.</li><li>L'Accompagnement est une aide à la recherche de stage ou d'emploi : une liste d'entreprises du Congo-Brazzaville adaptée à votre filière, avec les contacts qu'elles publient, les compétences à mettre en avant et l'analyse de votre CV. Les contacts viennent des sites des entreprises et d'annuaires publics : certains sont à vérifier, et Sala CV n'est lié à aucune de ces entreprises. Il ne garantit pas l'obtention d'un stage ou d'un emploi, qui dépend des employeurs. Il ne comprend pas de demande de CV et se combine avec les formules CV.</li><li>Reprendre l'Accompagnement avant la fin de la période en cours la prolonge de 30 jours.</li></ul>`],
   ['usage','Utiliser Sala CV',`<ul><li>Sala CV propose des textes et des mises en page à partir de vos réponses, grâce à des modèles par métier et, le cas échéant, à un service d'intelligence artificielle. Ces propositions peuvent contenir des erreurs ou des formulations à adapter : relisez-les avant tout envoi.</li><li>Vous êtes seul responsable des informations de vos CV et lettres et de l'usage que vous en faites. N'y mettez que des informations vraies : un diplôme ou une expérience inventés peuvent entraîner des sanctions de la part d'un employeur.</li><li>Vous pouvez créer un CV pour un proche, à condition d'avoir son accord pour utiliser ses informations.</li><li>Sala CV vous aide à présenter votre candidature mais ne garantit pas l'obtention d'un entretien, d'un emploi ou d'un stage.</li></ul>`],
   ['interdit','Ce qui est interdit',`<ul><li>utiliser l'identité ou les données d'une autre personne sans son accord ;</li><li>fabriquer de faux documents ou de faux diplômes ;</li><li>revendre ou partager votre compte ou votre abonnement ;</li><li>tenter d'accéder aux comptes d'autres utilisateurs, perturber le site ou en copier le contenu de façon automatisée ;</li><li>diffuser, à travers le service, des contenus illégaux, injurieux ou discriminatoires.</li></ul>`],
   ['propriete','Propriété',`<p>Les informations que vous saisissez, et les CV et lettres créés à partir d'elles, vous appartiennent. Vous nous autorisez à les utiliser uniquement pour faire fonctionner le service : enregistrement, rédaction, mise en page et téléchargement.</p><p>Le site, son code, ses modèles de CV et de lettres, ses textes et la marque Sala CV appartiennent à Esika Net. Vous pouvez utiliser librement les documents que vous créez pour vos candidatures, mais pas copier ni revendre les modèles eux-mêmes.</p>`],
@@ -1229,6 +1234,7 @@ app.addEventListener('click',e=>{
  if(document.body.dataset.view!=='mes-cv')return;
  const a=me();if(!a)return;
  const o=e.target.closest('[data-o]');if(o){a.last=o.dataset.o;save();go('cv');return}
+ const ul=e.target.closest('[data-ul]');if(ul){const r=a.cvs.find(x=>x.id===ul.dataset.ul);unlockCV(r).then(ok=>{if(ok){toast('CV débloqué : le filigrane a disparu.');vList()}});return}
  const an=e.target.closest('[data-an]');if(an){anPick=an.dataset.an;go('analyse');return}
  const lt=e.target.closest('[data-lt]');if(lt){openLetter(lt.dataset.lt,false);return}
  if(e.target.closest('[data-nl]')){const sel=$('#lt-base');openLetter(sel?sel.value:'',true);return}
@@ -1255,7 +1261,7 @@ function vHome(){
   <ul class="profs">${Object.values(PROF).map((p,i)=>`<li class="rv" style="--d:${(i*.045).toFixed(3)}s"><b>${p.n}</b><span>${p.d}</span></li>`).join('')}</ul></div></section>
  <section class="band soft anband"><div class="wrap"><div><h2 class="rv">Vous avez déjà un CV ?</h2><p class="sub rv" style="--d:.08s">Faites-le analyser gratuitement. Sala CV repère ses défauts, vous dit quoi améliorer en priorité et lui donne une note sur 10.</p><a class="b o rv" style="--d:.16s" href="#analyse">Analyser mon CV</a></div>
   <div class="anvis rv" style="--d:.2s" aria-hidden="true"><div class="ring"><div><b>7,5</b><span>/10</span></div></div><ul><li style="--k:#16a34a">Points forts</li><li style="--k:#c2410c">Défauts</li><li style="--k:#1d3fd1">À améliorer</li></ul></div></div></section>
- <section class="band" id="tarifs"><div class="wrap"><h2 class="rv">Tarifs</h2><p class="sub rv" style="--d:.08s">Sans engagement. Essentiel est un pack de 3 CV sans date limite : quand vos 3 CV sont faits, vous reprenez un pack. Illimité donne des CV et des lettres de motivation sans limite pendant 30 jours. Les modifications et téléchargements sont toujours illimités. L'Accompagnement vous montre, parmi 127 entreprises du Congo-Brazzaville, celles où postuler selon votre domaine d'études et le poste souhaité, avec leurs contacts.</p>${plansHtml(null)}${accHtml(false)}</div></section>
+ <section class="band" id="tarifs"><div class="wrap"><h2 class="rv">Tarifs</h2><p class="sub rv" style="--d:.08s">Sans engagement. Essentiel est un pack de 3 CV sans date limite : quand vos 3 CV sont faits, vous reprenez un pack. Illimité donne des CV et des lettres de motivation sans limite pendant 30 jours. Les modifications et téléchargements sont toujours illimités. Pas encore décidé ? Créez un CV d'essai gratuit, avec filigrane, pour voir le résultat. L'Accompagnement vous montre, parmi 127 entreprises du Congo-Brazzaville, celles où postuler selon votre domaine d'études et le poste souhaité, avec leurs contacts.</p>${plansHtml(null)}${accHtml(false)}</div></section>
  ${footerHtml()}`;
  heroPaint(0,'first');
  $$('[data-hx]',app).forEach(b=>b.addEventListener('click',()=>{clearInterval(heroT);heroT=null;heroPaint(+b.dataset.hx,true)}));
@@ -1348,7 +1354,7 @@ function renderWiz(){
  app.innerHTML=`<section class="wrap wiz${dir?' an-'+dir:''}"><p class="kick">Étape ${W.step} sur 4</p><div class="prog" aria-hidden="true">${[1,2,3,4].map(i=>`<i class="${i<=W.step?'on':''}${i===nw?' nw':''}"></i>`).join('')}</div>
   <h1>${STEPS[W.step-1][0]}</h1><p class="sub">${STEPS[W.step-1][1]}</p>
   <form id="wf" novalidate>${stepHtml()}<p class="err" id="w-err" role="alert"></p>${W.step===4?`<p class="note">${creditNote()}</p>`:''}
-  <div class="nav2">${W.step>1?'<button type="button" class="b" data-back>Retour</button>':'<a class="b t" href="#mes-cv">Annuler</a>'}<button class="b ${W.step<4?'p':'o'}">${W.step<4?'Continuer':'Générer mon CV'}</button></div></form></section>`;
+  <div class="nav2">${W.step>1?'<button type="button" class="b" data-back>Retour</button>':'<a class="b t" href="#mes-cv">Annuler</a>'}<button class="b ${W.step<4?'p':'o'}">${W.step<4?'Continuer':(essaiOK(me())?'Générer mon CV d\'essai':'Générer mon CV')}</button></div></form></section>`;
  const fm=$('#wf');
  fm.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.k){W[t.dataset.k]=t.value;saveSoon()}
@@ -1384,10 +1390,29 @@ function renderWiz(){
 }
 function addFSkill(){const i=$('#w-fsk'),v=i.value.trim().slice(0,70);if(!v)return;if(!W.fskills.includes(v))W.fskills.push(v);saveSoon();renderWiz();$('#w-fsk').focus()}
 function addSkill(){const i=$('#w-sk'),v=i.value.trim().slice(0,60);if(!v)return;if(!W.skills.includes(v))W.skills.push(v);saveSoon();renderWiz();$('#w-sk').focus()}
+/* ---------- CV d'essai (filigrane) ---------- */
+let unlockId=null;
+// réservé à ceux qui n'ont encore aucune formule (pas après un pack terminé)
+const essaiOK=a=>!!a&&credits(a)<1&&!a.plan&&!a.packDone&&!a.cvs.some(r=>r.data&&r.data.essai);
+const UNLOCK_MSG='Choisissez une formule : votre CV sera débloqué juste après le paiement.';
+async function unlockCV(r){
+ const a=me();if(!a||!r||!r.data||!r.data.essai)return true;
+ if(credits(a)<1){unlockId=r.id;toast(UNLOCK_MSG);go('abonnement');return false}
+ if(CLOUD){
+  let res=null;
+  for(let k=0;k<3;k++){await syncNow();res=await sb.rpc('unlock_cv',{p_cv_id:r.id});if(res.error&&/introuvable/i.test(res.error.message||'')){await new Promise(z=>setTimeout(z,1200));continue}break}
+  const {data:left,error}=res;
+  if(error){if(/Aucune demande/i.test(error.message||'')){await cloudPlan(a);unlockId=r.id;toast(UNLOCK_MSG);go('abonnement')}else toast('Connexion impossible : le CV n\'a pas été débloqué. Réessayez dans un instant.');return false}
+  if(left!==-2&&a.plan){if(left<0)a.plan.rest=null;else a.plan.rest=Math.max(0,(a.plan.rest!=null?a.plan.rest:left+1)-1)}
+ }else if(a.plan&&credits(a)!==Infinity)a.plan.used=(a.plan.used||0)+1;
+ r.data.essai=false;unlockId=null;save();renderNav();return true;
+}
+
 async function generate(){
  const a=me();
- if(credits(a)<1){pending=true;save();toast(packOut(a)?`Votre pack est terminé : reprenez un pack de ${PLANS[0].cv} CV pour générer ce CV.`:'Choisissez une formule pour générer votre CV.');go('abonnement');return}
- if(CLOUD){const {data:left,error}=await sb.rpc('use_cv_credit');
+ const essai=credits(a)<1;
+ if(essai&&!essaiOK(a)){pending=true;save();toast(a.cvs.some(r=>r.data&&r.data.essai)?'Vous avez déjà un CV d\'essai : choisissez une formule pour créer des CV sans filigrane.':packOut(a)?`Votre pack est terminé : reprenez un pack de ${PLANS[0].cv} CV pour générer ce CV.`:'Choisissez une formule pour générer votre CV.');go('abonnement');return}
+ if(CLOUD&&!essai){const {data:left,error}=await sb.rpc('use_cv_credit');
   if(error){if(/Aucune demande/i.test(error.message||'')){await cloudPlan(a);pending=true;save();toast(packOut(a)?`Votre pack est terminé : reprenez un pack de ${PLANS[0].cv} CV pour générer ce CV.`:'Choisissez une formule pour générer votre CV.');go('abonnement')}else toast('Connexion impossible : votre CV n\'a pas été généré. Réessayez dans un instant.');return}
   if(a.plan){if(left<0)a.plan.rest=null;else a.plan.rest=Math.max(0,(a.plan.rest!=null?a.plan.rest:left+1)-1)}}
  const P=PROF[W.type];
@@ -1400,10 +1425,11 @@ async function generate(){
  if(smp){try{$('#g-st').textContent='Rédaction des textes adaptés au poste visé… Cela peut prendre une vingtaine de secondes.';const r=await Promise.race([aiRefine(smp,W,cv),new Promise(r=>setTimeout(()=>r(null),60000))]);if(r){cv=r;ai=true}}catch(e){}}
  const left=(RM?0:1700)-(Date.now()-t0);if(left>0)await new Promise(r=>setTimeout(r,left));
  clearInterval(tk);while(gi<GS.length)tick();if(!RM)await new Promise(r=>setTimeout(r,420));
- if(!CLOUD&&a.plan&&credits(a)!==Infinity)a.plan.used=(a.plan.used||0)+1;
+ if(!essai&&!CLOUD&&a.plan&&credits(a)!==Infinity)a.plan.used=(a.plan.used||0)+1;
+ if(essai)cv.essai=true;
  const r={id:uid(),created:Date.now(),updated:Date.now(),type:W.type,data:cv};
  a.cvs.unshift(r);a.draft=null;a.last=r.id;pending=false;save();
- go('cv');toast((ai?'Votre CV est rédigé. ':'Votre CV est prêt. ')+(a.plan&&a.plan.until==null&&credits(a)<1?'C\'était le dernier CV de votre pack.':'Relisez-le et ajustez si besoin.'));
+ go('cv');if(essai){toast('Voici votre CV d\'essai. Débloquez-le pour retirer le filigrane et l\'envoyer.');return}toast((ai?'Votre CV est rédigé. ':'Votre CV est prêt. ')+(a.plan&&a.plan.until==null&&credits(a)<1?'C\'était le dernier CV de votre pack.':'Relisez-le et ajustez si besoin.'));
 }
 
 /* ---------- Mes CV ---------- */
@@ -1421,7 +1447,7 @@ function vList(){
   :`<aside class="lside" aria-labelledby="lt-h"><h2 id="lt-h" style="font-size:22px">Lettres de motivation</h2><p>Incluse dans la formule Illimité : Sala CV rédige une lettre adaptée à chaque candidature, à partir de votre CV.</p><p class="note">${fmt(P.prix)} FCFA par mois, CV et lettres illimités.</p><button type="button" class="b o wide" data-plan="illimite">Passer à Illimité</button></aside>`;
  app.innerHTML=`<section class="wrap page"><div class="ph2"><h1>Mes CV</h1><div class="ctas"><a class="b" href="#analyse">Analyser un CV</a><a class="b p" href="#nouveau">Nouveau CV</a></div></div>
   <p class="note">${a.draft&&a.draft.type?'Un questionnaire est en cours : <a href="#nouveau">reprendre où vous en étiez</a>. ':''}Abonnement : ${credLabel(a)}.${accOn(a)?' Accompagnement actif : <a href="#mon-accompagnement">voir où postuler</a>.':''}</p>
-  <div class="lay"><div class="lmain">${a.cvs.length?`<ul class="cvs">${a.cvs.map(r=>`<li><button type="button" class="mini" data-o="${r.id}" aria-label="Ouvrir le CV de ${esc(r.data.nom||'sans nom')}"><div class="cv"></div></button><div><b>${esc(r.data.nom||'Sans nom')}</b><span>${esc(r.data.titre||(PROF[r.type]||{}).n||'')}</span><span>Modifié le ${day(r.updated)}</span></div><div class="acts"><button type="button" class="b" data-o="${r.id}">Ouvrir</button><button type="button" class="b" data-an="${r.id}">Analyser</button>${ill?`<button type="button" class="b" data-lt="${r.id}">Lettre</button>`:''}<button type="button" class="b t" data-x="${r.id}">Supprimer</button></div></li>`).join('')}</ul>`
+  <div class="lay"><div class="lmain">${a.cvs.length?`<ul class="cvs">${a.cvs.map(r=>`<li><button type="button" class="mini" data-o="${r.id}" aria-label="Ouvrir le CV de ${esc(r.data.nom||'sans nom')}"><div class="cv"></div></button><div><b>${esc(r.data.nom||'Sans nom')}</b>${r.data.essai?'<span class="essai-tag">CV d\'essai</span>':''}<span>${esc(r.data.titre||(PROF[r.type]||{}).n||'')}</span><span>Modifié le ${day(r.updated)}</span></div><div class="acts">${r.data.essai?`<button type="button" class="b p" data-ul="${r.id}">Débloquer</button>`:''}<button type="button" class="b" data-o="${r.id}">Ouvrir</button><button type="button" class="b" data-an="${r.id}">Analyser</button>${ill?`<button type="button" class="b" data-lt="${r.id}">Lettre</button>`:''}<button type="button" class="b t" data-x="${r.id}">Supprimer</button></div></li>`).join('')}</ul>`
   :`<div class="empty"><h2>Pas encore de CV</h2><p>Répondez à quelques questions sur votre profil et Sala CV le rédige pour vous.</p><a class="b o" href="#nouveau">Créer mon CV</a></div>`}</div><div class="scol">${anCard}${side}</div></div></section>`;
  $$('.mini',app).forEach(m=>{const r=a.cvs.find(x=>x.id===m.dataset.o);const c=m.querySelector('.cv');paintCV(c,cleanCV(r.data));c.style.height=PH+'px';ro.observe(m)});
  fitMinis();
@@ -1455,7 +1481,7 @@ function payDlg(id){
   <p class="note">En payant, vous acceptez les <a href="#conditions">conditions d'utilisation</a>. ${CLOUD?'Vous validez le paiement sur votre téléphone avec votre code secret : Sala CV ne le voit jamais.':'Démonstration : aucun argent n\'est débité, le paiement est validé automatiquement.'}</p></form>`);
  const okMsg=isAcc?'Paiement reçu : votre accompagnement est actif.':P.pack?`Paiement reçu : ${P.cv} CV ajoutés.`:`Paiement reçu : formule ${P.n} active.`;
  const done=async()=>{if(CLOUD)await cloudPlan(a);closeDlg();toast(okMsg);
-  if(isAcc){go('mon-accompagnement')}else if(pending&&a.draft){a.draft.step=4;save();go('nouveau')}else route()};
+  if(isAcc){go('mon-accompagnement')}else if(unlockId&&a.cvs.some(r=>r.id===unlockId)){const r=a.cvs.find(x=>x.id===unlockId);const ok=await unlockCV(r);a.last=r.id;save();go('cv');if(ok)toast('Paiement reçu : CV débloqué, le filigrane a disparu.')}else if(pending&&a.draft){a.draft.step=4;save();go('nouveau')}else route()};
  $('#pf').addEventListener('submit',async e=>{e.preventDefault();
   const t=telKey($('#p-tel').value),er=$('#p-err'),w=$('#p-wait'),b=$('#p-go');
   if(t.length!==9){er.textContent='Indiquez le numéro Mobile Money à 9 chiffres, par exemple 06 512 34 78.';return}
@@ -1497,6 +1523,7 @@ function vCV(){
  rec.data=cleanCV(rec.data);S=rec.data;a.last=rec.id;
  app.innerHTML=`<div class="ed" data-tab="edit">
   <div class="edbar"><a class="b t" href="#mes-cv">Mes CV</a><span class="edt" id="edt"></span><div class="acts"><button type="button" class="b" id="to-letter">Lettre de motivation</button><button type="button" class="b" id="copy">Copier le texte</button><button type="button" class="b p" id="pdf">Télécharger en PDF</button></div></div>
+  ${S.essai?`<div class="essai-b" role="note"><p><b>CV d'essai.</b> ${credits(a)>0?'Débloquez-le avec 1 CV de votre formule pour retirer le filigrane.':'Le filigrane « CV d\'essai » disparaît quand vous débloquez le CV avec une formule, dès 1 000 FCFA les 3 CV.'}</p><button type="button" class="b p" id="unlock">${credits(a)>0?'Débloquer ce CV':'Choisir une formule'}</button></div>`:''}
   <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-t="edit">Rédiger</button><button type="button" role="tab" aria-selected="false" data-t="view">Aperçu</button></div>
   <div class="panes"><section class="pane edit" aria-label="Formulaire du CV"><p class="st" id="st">${storeOk?'Les modifications sont enregistrées automatiquement.':''}</p><div id="form"></div></section>
   <section class="pane view" aria-label="Aperçu du CV"><div class="bar" id="bar">
@@ -1526,6 +1553,7 @@ function vCV(){
   if(t.name==='tpl')S.tpl=t.value;else if(t.name==='acc')S.acc=t.value;else if(t.id==='ord')S.order=t.value==='form'?['form','exp']:['exp','form'];else if(t.id==='cmp')S.cmp=t.checked;changed()});
  $('#pdf').addEventListener('click',exportPdf);
  $('#copy').addEventListener('click',copyText);
+ $('#unlock')?.addEventListener('click',()=>unlockCV(rec).then(ok=>{if(ok){toast('CV débloqué : le filigrane a disparu.');vCV()}}));
  $('#to-letter').addEventListener('click',()=>openLetter(rec.id,false));
 }
 const NEWL={exp:'Nouvelle expérience',form:'Nouvelle formation',langues:'Nouvelle langue',proj:'Nouveau projet'};
@@ -1894,7 +1922,7 @@ function plainOf(d){
  add("Centres d'intérêt",d.interets.trim()?[d.interets.trim()]:[]);
  return out.join('\n').trim();
 }
-function copyText(){const t=plainFn();
+function copyText(){if(document.body.dataset.view==='cv'&&S&&S.essai){toast('Débloquez ce CV pour copier son texte.');return}const t=plainFn();
  const manual=()=>openDlg('Copier le texte du CV','<p>Sélectionnez tout le texte ci-dessous, puis copiez-le.</p><textarea readonly rows="14">'+esc(t)+'</textarea><button type="button" class="b p" data-copy>Copier</button>');
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('Texte du CV copié. Collez-le dans un formulaire de candidature.'),manual);else manual()}
 let libP=null;
