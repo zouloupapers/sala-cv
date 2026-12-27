@@ -32,7 +32,7 @@ L'utilisateur choisit son métier, répond à quatre étapes de questions (ident
 
 ## Ouvrir le site
 
-Tout le site tient dans un seul fichier : `index.html`. Le logo (le S de Sala tracé d'un seul trait) est aussi disponible seul dans `logo.svg`. L'image d'aperçu du lien (`og-image.png`, 1200 × 630) et les icônes (`favicon-32.png`, `apple-touch-icon.png`) s'affichent quand on partage le lien du site, par exemple sur WhatsApp ou Facebook. Une fois le site en ligne sous son propre nom de domaine, remplacez l'adresse de `og:image` dans `index.html` par celle du site. Le site est en ligne sur GitHub Pages : https://zouloupapers.github.io/sala-cv/ (branche `main`, dossier `/`). Avec un nom de domaine, remplacez `og:url` et `og:image` dans `index.html`.
+Tout le site tient dans un seul fichier : `index.html`. Le logo (le S de Sala tracé d'un seul trait) est aussi disponible seul dans `logo.svg`. L'image d'aperçu du lien (`og-image.png`, 1200 × 630) et les icônes (`favicon-32.png`, `apple-touch-icon.png`) s'affichent quand on partage le lien du site, par exemple sur WhatsApp ou Facebook. Une fois le site en ligne sous son propre nom de domaine, remplacez l'adresse de `og:image` dans `index.html` par celle du site. Adresse principale : https://salacv1.netlify.app/ (Netlify, relié à ce dépôt : chaque envoi sur `main` met le site à jour). Copie sur GitHub Pages : https://zouloupapers.github.io/sala-cv/ ; la balise `canonical` indique à Google que l'adresse Netlify est la principale. `robots.txt` et `sitemap.xml` sont pour Google Search Console. Avec un nom de domaine, remplacez l'adresse dans `canonical`, `og:url`, `og:image`, `twitter:image`, les données JSON-LD, `robots.txt` et `sitemap.xml`.
 
 ## Base de données (Supabase)
 
