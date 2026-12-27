@@ -66,6 +66,13 @@ Deno.serve(async (req) => {
       amount: pay!.amount_fcfa, phone: msisdn, provider: op === "mtn" ? "MTN" : "AIRTEL", paymentId: pid as string,
       userId: user.id, name: prof?.nom, customerPhone: (prof?.telephone ?? "").replace(/\D/g, ""), planId: plan,
     });
+    if (r.status === 0) {
+      // Pas de réponse à temps (réseau ou opérateur lent) : la demande est peut-être partie.
+      // On ne la marque pas en échec : l'avis de paiement d'OpenPay (rappel) tranchera.
+      console.error("OpenPay payment sans réponse", pid, r.body);
+      await db.from("payments").update({ message: "En attente de la confirmation de l'opérateur." }).eq("id", pid).eq("status", "pending");
+      return json({ payment_id: pid, status: "pending", message: "Si vous avez reçu la demande sur votre téléphone, validez-la : votre formule s'activera dès la confirmation." });
+    }
     if (!r.ok || !r.body) {
       console.error("OpenPay payment", r.status, r.body);
       await db.rpc("fail_payment", {

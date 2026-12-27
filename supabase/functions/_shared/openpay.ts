@@ -31,9 +31,10 @@ export const apiKey = () => (Deno.env.get("OPENPAY_API_KEY") ?? "").trim();
 
 type OpResult = { ok: boolean; status: number; body: Record<string, unknown> | null };
 
-async function call(path: string, init: RequestInit): Promise<OpResult> {
+// Délai d'attente : la demande de paiement peut prendre du temps chez l'opérateur.
+async function call(path: string, init: RequestInit, ms = 25000): Promise<OpResult> {
   const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), 20000);
+  const t = setTimeout(() => ctl.abort(), ms);
   try {
     const res = await fetch(OPENPAY_BASE + path, {
       ...init,
@@ -66,7 +67,7 @@ export function openpayPay(p: {
       customer: { name: p.name ?? "", phone: p.customerPhone ?? p.phone },
       metadata: { payment_id: p.paymentId, plan_id: p.planId, site: "salacv" },
     }),
-  });
+  }, 90000);
 }
 
 export function openpayStatus(reference: string): Promise<OpResult> {
