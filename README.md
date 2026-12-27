@@ -1,4 +1,6 @@
-# Sala CV
+# Senga CV
+
+Anciennement « Sala CV » (renommé le 27 décembre 2026). Les identifiants techniques invisibles gardent l'ancien nom pour ne pas casser les comptes : clés du navigateur `salacv-*`, adresses techniques `@telephone.salacv.app`, dépôt GitHub et projet Supabase `sala-cv`.
 
 Site de création de CV et de lettres de motivation pour le Congo-Brazzaville. Un produit **Esika Net**.
 
@@ -14,9 +16,9 @@ L'utilisateur choisit son métier, répond à quatre étapes de questions (ident
 - Rubriques Projets réalisés (nom, lien, description) et GitHub / LinkedIn dans l'éditeur ; les liens sont cliquables dans le PDF
 - Lettre de motivation rédigée à partir du CV (formule Illimité)
 - Export PDF et copie du texte
-- Analyse de CV gratuite : l'utilisateur dépose son CV (PDF, Word .docx ou texte collé) ou choisit un de ses CV Sala CV, et reçoit une note sur 10, ses points forts, ses défauts, les améliorations prioritaires et un bilan par rubrique
+- Analyse de CV gratuite : l'utilisateur dépose son CV (PDF, Word .docx ou texte collé) ou choisit un de ses CV Senga CV, et reçoit une note sur 10, ses points forts, ses défauts, les améliorations prioritaires et un bilan par rubrique
 - Formules en FCFA : Essentiel 1 000 FCFA, un pack de 3 CV sans limite de durée (quand les 3 CV sont faits, on reprend un pack ; plusieurs packs s'additionnent) ; Illimité 5 000 FCFA pour 30 jours (CV et lettres illimités)
-- CV d'essai gratuit : sans formule, on peut générer un CV d'essai, avec le filigrane « CV d'essai – Sala CV » sur l'aperçu et le PDF, et la copie du texte bloquée. Un seul par compte. Le bouton « Débloquer » utilise une demande de la formule (ou mène au paiement, puis débloque le CV tout de suite) et retire le filigrane
+- CV d'essai gratuit : sans formule, on peut générer un CV d'essai, avec le filigrane « CV d'essai – Senga CV » sur l'aperçu et le PDF, et la copie du texte bloquée. Un seul par compte. Le bouton « Débloquer » utilise une demande de la formule (ou mène au paiement, puis débloque le CV tout de suite) et retire le filigrane
 - Accompagnement emploi et stage : 1 500 FCFA / 30 jours. Page « Mon accompagnement » : la personne indique son domaine d'études et le poste souhaité (facultatif), le site propose les entreprises du Congo-Brazzaville où postuler (127 entreprises, 22 filières) avec leurs contacts, les compétences à mettre en avant, puis l'analyse de son CV avec les compétences attendues trouvées ou manquantes. Se cumule avec une formule CV ; un nouveau paiement prolonge la période en cours
 - Paiement MTN MoMo et Airtel Money par OpenPay, confirmé côté serveur
 - Pages Conditions d'utilisation, Politique de confidentialité et Politique cookies
@@ -33,7 +35,7 @@ L'utilisateur choisit son métier, répond à quatre étapes de questions (ident
 
 ## Ouvrir le site
 
-Tout le site tient dans un seul fichier : `index.html`. Le logo (le S de Sala tracé d'un seul trait) est aussi disponible seul dans `logo.svg`. L'image d'aperçu du lien (`og-image.png`, 1200 × 630) et les icônes (`favicon-32.png`, `apple-touch-icon.png`) s'affichent quand on partage le lien du site, par exemple sur WhatsApp ou Facebook. Une fois le site en ligne sous son propre nom de domaine, remplacez l'adresse de `og:image` dans `index.html` par celle du site. Adresse principale : https://salacv1.netlify.app/ (Netlify, relié à ce dépôt : chaque envoi sur `main` met le site à jour). Copie sur GitHub Pages : https://zouloupapers.github.io/sala-cv/ ; la balise `canonical` indique à Google que l'adresse Netlify est la principale. `robots.txt` et `sitemap.xml` sont pour Google Search Console. Avec un nom de domaine, remplacez l'adresse dans `canonical`, `og:url`, `og:image`, `twitter:image`, les données JSON-LD, `robots.txt` et `sitemap.xml`.
+Tout le site tient dans un seul fichier : `index.html`. Le logo (le S de Sala tracé d'un seul trait) est aussi disponible seul dans `logo.svg`. L'image d'aperçu du lien (`og-image.png`, 1200 × 630) et les icônes (`favicon-32.png`, `apple-touch-icon.png`) s'affichent quand on partage le lien du site, par exemple sur WhatsApp ou Facebook. Une fois le site en ligne sous son propre nom de domaine, remplacez l'adresse de `og:image` dans `index.html` par celle du site. Adresse principale : https://sengacv.netlify.app/ (Netlify, relié à ce dépôt : chaque envoi sur `main` met le site à jour). Copie sur GitHub Pages : https://zouloupapers.github.io/sala-cv/ ; la balise `canonical` indique à Google que l'adresse Netlify est la principale. `robots.txt` et `sitemap.xml` sont pour Google Search Console. Avec un nom de domaine, remplacez l'adresse dans `canonical`, `og:url`, `og:image`, `twitter:image`, les données JSON-LD, `robots.txt` et `sitemap.xml`.
 
 ## Base de données (Supabase)
 
